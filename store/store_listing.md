@@ -17,7 +17,7 @@
 | 태그(선택, 최대 5개) | 로또, 번호생성, 통계, 무료도구, 오프라인 |
 | 개발자 이름 | 주니파파 |
 | 개발자 연락처 이메일 | easyhoo0825@gmail.com |
-| 개인정보처리방침 URL | `https://<github-id>.github.io/<repo>/store/privacy-policy.html` (GitHub Pages 배포 후 실제 주소로 교체) |
+| 개인정보처리방침 URL | `https://easyhoo0825-sudo.github.io/lotto-picker-android/store/privacy-policy.html` (GitHub Pages 배포 완료) |
 
 대체 앱 이름 후보(원하면 사용): `로또 번호 추천기 - 통계 조합` (17자)
 
