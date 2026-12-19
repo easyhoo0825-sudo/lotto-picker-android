@@ -1,0 +1,23 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Capacitor / Android
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/keystore.properties
+keystore.properties
+android/app/*.keystore
+*.jks
+*.keystore
+*.p12
+*.b64
+
+# 기타
+.DS_Store
+artifacts/
+__pycache__/
+*.pyc

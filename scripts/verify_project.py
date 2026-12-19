@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""android-lotto-app 산출물 자체 점검 스크립트.
+
+검사 항목
+  * www/index.html : 면책 문구 포함, 외부(_platform) 참조 없음, data.js·hero-bg 참조 파일 존재
+  * www/data.js    : LOTTO_DATA 구조(45개 번호 통계) 유효
+  * capacitor.config.json / package.json : 필수 값
+  * .github/workflows/*.yml : YAML 파싱 + 핵심 단계 포함 여부
+  * store/ 아이콘·피처 그래픽 규격, privacy-policy.html 필수 문구
+  * store_listing.md : 앱 이름 30자 / 간단 설명 80자 / 자세한 설명 4000자 이내
+
+사용법: python3 scripts/verify_project.py   (PyYAML 필요: pip install pyyaml)
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DISCLAIMER = (
+    "본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. "
+    "당첨을 보장하지 않습니다."
+)
+
+errors: list[str] = []
+oks: list[str] = []
+
+
+def check(cond: bool, ok_msg: str, err_msg: str) -> None:
+    if cond:
+        oks.append(ok_msg)
+    else:
+        errors.append(err_msg)
+
+
+def main() -> int:
+    # ---- www/index.html -------------------------------------------------
+    html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
+    check(DISCLAIMER in html, "www/index.html: 면책 문구 포함", "www/index.html: 면책 문구 누락")
+    check("_platform" not in html, "www/index.html: 외부 _platform 참조 없음", "www/index.html: _platform 참조 남음")
+    check('src="data.js"' in html, "www/index.html: data.js 로드", "www/index.html: data.js 로드 누락")
+    check("assets/hero-bg.jpg" in html, "www/index.html: 히어로 배경 로컬 참조", "www/index.html: 히어로 배경 참조 누락")
+    check((ROOT / "www" / "assets" / "hero-bg.jpg").is_file(), "www/assets/hero-bg.jpg 존재", "www/assets/hero-bg.jpg 없음")
+    check("http://" not in html.replace("http://www.w3.org", "") and "https://" not in html,
+          "www/index.html: 외부 네트워크 URL 없음", "www/index.html: 외부 URL 존재")
+
+    # ---- www/data.js ----------------------------------------------------
+    data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
+    m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
+    if not m:
+        errors.append("www/data.js: window.LOTTO_DATA 객체를 찾지 못함")
+    else:
+        data = json.loads(m.group(1))
+        nums = [s["no"] for s in data["stats"]]
+        check(nums == list(range(1, 46)) and len(data["latestNumbers"]) == 6,
+              f"www/data.js: {data['latestRound']}회 기준 1~45번 통계 45개 정상",
+              "www/data.js: 통계 구조 이상")
+        check(1 <= data["latestBonus"] <= 45 and all(1 <= n <= 45 for n in data["latestNumbers"]),
+              "www/data.js: 최신 당첨번호 유효", "www/data.js: 최신 당첨번호 범위 오류")
+
+    # ---- capacitor.config.json / package.json ---------------------------
+    cap = json.loads((ROOT / "capacitor.config.json").read_text(encoding="utf-8"))
+    check(cap.get("appId") == "com.junipapa.lottopicker", "capacitor.config.json: appId", "capacitor.config.json: appId 불일치")
+    check(cap.get("appName") == "로또 번호 추천기", "capacitor.config.json: appName", "capacitor.config.json: appName 불일치")
+    check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
+
+    pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+    for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
+        check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
+    check("@capacitor-community/admob" not in deps,
+          "package.json: AdMob 플러그인 미설치(현재 빌드에 불필요)",
+          "package.json: AdMob 플러그인이 설치되어 빌드 조건이 달라짐")
+
+    # ---- workflows ------------------------------------------------------
+    try:
+        import yaml  # type: ignore
+    except Exception:  # noqa: BLE001
+        errors.append("PyYAML 미설치 — pip install pyyaml 후 다시 실행")
+    else:
+        for wf_name in ("build-aab.yml", "update-data.yml"):
+            wf = ROOT / ".github" / "workflows" / wf_name
+            if not wf.is_file():
+                errors.append(f"워크플로 누락: {wf_name}")
+                continue
+            text = wf.read_text(encoding="utf-8")
+            try:
+                doc = yaml.safe_load(text)
+                check(isinstance(doc, dict) and "jobs" in doc, f".github/workflows/{wf_name}: YAML 유효", f"{wf_name}: YAML 이상")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{wf_name}: YAML 파싱 실패 — {exc}")
+                continue
+            if wf_name == "build-aab.yml":
+                check("ubuntu-latest" in text, "build-aab.yml: ubuntu-latest", "build-aab.yml: ubuntu-latest 누락")
+                check("npx cap sync android" in text and "npx cap add android" in text,
+                      "build-aab.yml: cap sync/add android", "build-aab.yml: cap sync/add 누락")
+                check("bundleRelease" in text and "assembleRelease" in text,
+                      "build-aab.yml: bundleRelease + assembleRelease", "build-aab.yml: gradle 태스크 누락")
+                for sec in ("KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"):
+                    check(sec in text, f"build-aab.yml: {sec} 처리", f"build-aab.yml: {sec} 누락")
+                check("actions/upload-artifact" in text, "build-aab.yml: 아티팩트 업로드", "build-aab.yml: 아티팩트 업로드 누락")
+            else:
+                check("cron:" in text and "update_data.py --fetch" in text,
+                      "update-data.yml: 주간 스케줄 + data.js 갱신", "update-data.yml: 스케줄/갱신 단계 누락")
+
+    # ---- store assets ---------------------------------------------------
+    from PIL import Image
+
+    icon = Image.open(ROOT / "store" / "icon_512.png")
+    check(icon.size == (512, 512) and icon.mode == "RGB", f"store/icon_512.png: {icon.size} {icon.mode}",
+          f"store/icon_512.png 규격 오류: {icon.size} {icon.mode}")
+    feat = Image.open(ROOT / "store" / "feature_graphic_1024x500.png")
+    check(feat.size == (1024, 500), f"store/feature_graphic_1024x500.png: {feat.size}",
+          f"feature_graphic 규격 오류: {feat.size}")
+    check((ROOT / "store" / "icon_512.png").stat().st_size < 1024 * 1024, "icon_512.png < 1MB", "icon_512.png 1MB 초과")
+
+    policy = (ROOT / "store" / "privacy-policy.html").read_text(encoding="utf-8")
+    for needle in ("개인정보처리방침", "localStorage", "수집하지 않", "com.junipapa.lottopicker", "2026년 12월 19일"):
+        check(needle in policy, f"privacy-policy.html: '{needle}' 포함", f"privacy-policy.html: '{needle}' 누락")
+
+    # ---- store_listing.md ------------------------------------------------
+    listing = (ROOT / "store" / "store_listing.md").read_text(encoding="utf-8")
+    blocks = re.findall(r"```\n(.*?)\n```", listing, re.S)
+    content_blocks = [b for b in blocks if not b.lstrip().startswith(("{", "#"))]
+    check(len(content_blocks) >= 3, "store_listing.md: 설명 블록 3개 확인", "store_listing.md: 설명 블록 부족")
+    if len(content_blocks) >= 3:
+        short_desc = content_blocks[0].strip()
+        alt_short = content_blocks[1].strip()
+        full_desc = max(content_blocks, key=len).strip()
+        check(len(short_desc) <= 80, f"간단 설명 {len(short_desc)}자 (≤80)", f"간단 설명 {len(short_desc)}자 — 80자 초과")
+        check(len(alt_short) <= 80, f"대체 간단 설명 {len(alt_short)}자 (≤80)", f"대체 간단 설명 {len(alt_short)}자 — 80자 초과")
+        check(len(full_desc) <= 4000, f"자세한 설명 {len(full_desc)}자 (≤4000)", f"자세한 설명 {len(full_desc)}자 — 4000자 초과")
+        check(DISCLAIMER in full_desc, "자세한 설명: 면책 문구 포함", "자세한 설명: 면책 문구 누락")
+    name_match = re.search(r"앱 이름 \(최대 30자\) \| \*\*(.+?)\*\*", listing)
+    if name_match:
+        app_name = name_match.group(1)
+        check(len(app_name) <= 30, f"앱 이름 '{app_name}' {len(app_name)}자 (≤30)", f"앱 이름 초과: {len(app_name)}자")
+    else:
+        errors.append("store_listing.md: 앱 이름을 찾지 못함")
+
+    # ---- 결과 ------------------------------------------------------------
+    for line in oks:
+        print(f"  [OK] {line}")
+    for line in errors:
+        print(f"  [FAIL] {line}")
+    print(f"\n통과 {len(oks)} / 실패 {len(errors)}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

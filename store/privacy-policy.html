@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14181F">
+<title>개인정보처리방침 · 로또 번호 추천기</title>
+<meta name="description" content="로또 번호 추천기(com.junipapa.lottopicker) 앱의 개인정보처리방침. 서버로 개인정보를 수집·전송하지 않으며 기기 내 저장소만 사용합니다.">
+<!--
+  GitHub Pages 호스팅 안내
+  1) 이 파일을 저장소(예: android-lotto-app 또는 별도 public 저장소)에 그대로 커밋합니다.
+  2) 저장소 Settings → Pages → Branch 를 main / (root 또는 /store) 로 지정합니다.
+  3) 주소 예: https://<github-id>.github.io/<repo>/store/privacy-policy.html
+     → Google Play Console → 앱 콘텐츠 → 개인정보처리방침 URL 에 위 주소를 붙여넣습니다.
+  파일 하나로 완결된 정적 페이지라서 외부 CSS/JS/폰트 인터넷 연결이 필요 없습니다.
+-->
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --card: #FFFFFF;
+    --text: #14171C;
+    --quiet: #5B6270;
+    --line: #E3E6EB;
+    --accent: #1F3A93;
+    --code-bg: #F1F3F6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114;
+      --card: #1B1D22;
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --line: #2A2E37;
+      --accent: #9DB4FF;
+      --code-bg: #242831;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 18px 56px;
+  }
+  header.doc {
+    padding: 24px 22px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #14181F 0%, #1E3163 100%);
+    color: #FFFFFF;
+  }
+  header.doc h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  header.doc p {
+    margin: 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, .82);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, .82);
+  }
+  nav.toc {
+    margin: 18px 0 0;
+    padding: 16px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    font-size: 14px;
+  }
+  nav.toc strong { display: block; margin-bottom: 6px; font-size: 13px; color: var(--quiet); }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; }
+  nav.toc li { break-inside: avoid; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  main {
+    margin-top: 18px;
+    padding: 8px 22px 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  section { padding-top: 18px; }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 10px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--code-bg);
+    font-size: 0.92em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .callout {
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    background: var(--code-bg);
+    font-size: 15px;
+  }
+  table {
+    width: 100%;
+    margin: 8px 0 12px;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--code-bg); font-weight: 700; }
+  footer.doc {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  footer.doc a { color: var(--accent); }
+  @media (max-width: 560px) {
+    nav.toc ol { columns: 1; }
+  }
+  @media print {
+    body { background: #FFFFFF; color: #000000; }
+    header.doc { background: #FFFFFF; color: #000000; padding: 0; }
+    header.doc p, .meta { color: #333333; }
+    main, nav.toc { border: 0; padding-left: 0; padding-right: 0; }
+    nav.toc { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc">
+    <h1>개인정보처리방침</h1>
+    <p>로또 번호 추천기 (Android 앱 · 패키지명 <code style="background: rgba(255,255,255,.14); color:#fff;">com.junipapa.lottopicker</code>)</p>
+    <div class="meta">
+      <span>시행일: 2026년 12월 19일</span>
+      <span>최종 수정일: 2026년 12월 19일</span>
+      <span>버전: 1.0</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="목차">
+    <strong>목차</strong>
+    <ol>
+      <li><a href="#s1">개요</a></li>
+      <li><a href="#s2">수집하는 개인정보</a></li>
+      <li><a href="#s3">기기 내 저장 정보</a></li>
+      <li><a href="#s4">네트워크 통신 및 권한</a></li>
+      <li><a href="#s5">제3자 제공 및 처리 위탁</a></li>
+      <li><a href="#s6">아동의 개인정보</a></li>
+      <li><a href="#s7">이용자의 권리</a></li>
+      <li><a href="#s8">보관 기간 및 파기</a></li>
+      <li><a href="#s9">방침의 변경</a></li>
+      <li><a href="#s10">문의처</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="s1">
+      <h2>1. 개요</h2>
+      <p>본 개인정보처리방침은 주니파파(이하 "개발자")가 제공하는 Android 앱 <strong>「로또 번호 추천기」</strong>(패키지명 <code>com.junipapa.lottopicker</code>, 이하 "앱")에 적용됩니다.</p>
+      <p>앱은 동행복권 등 제3자의 공식 앱이 아니며, 공개된 지난 당첨 통계를 바탕으로 로또 번호 조합을 생성해 보여주는 <strong>참고용 도구</strong>입니다. 개발자는 이용자의 개인정보를 소중히 여기며, 아래와 같이 개인정보를 처리합니다.</p>
+      <div class="callout">
+        <strong>요약:</strong> 앱은 <strong>서버가 없으며</strong>, 어떠한 개인정보도 <strong>수집하거나 외부로 전송하지 않습니다.</strong> 앱의 설정과 조합 기록은 <strong>이용자 기기 내부 저장소(WebView localStorage, sessionStorage)</strong>에만 저장됩니다.
+      </div>
+    </section>
+
+    <section id="s2">
+      <h2>2. 수집하는 개인정보</h2>
+      <p>앱은 다음 정보를 수집하지 않습니다.</p>
+      <ul>
+        <li>이름, 이메일 주소, 전화번호, 주소 등 <strong>개인을 식별할 수 있는 정보</strong></li>
+        <li>계정 정보(앱은 회원가입·로그인 기능이 없습니다)</li>
+        <li>위치 정보, 연락처, 사진·파일, 마이크, 카메라 등 <strong>기기 권한이 필요한 정보</strong></li>
+        <li>광고 식별자(ADID), 기기 고유 식별자, 앱 사용 기록·분석 데이터</li>
+      </ul>
+      <p>앱은 자체 서버를 운영하지 않으며, 이용자의 정보를 개발자에게 전달하는 기능도 없습니다.</p>
+    </section>
+
+    <section id="s3">
+      <h2>3. 기기 내 저장 정보</h2>
+      <p>앱은 이용 편의를 위해 아래 정보를 <strong>이용자 기기의 내부 저장소(localStorage · sessionStorage)에만</strong> 저장합니다. 이 정보는 기기 밖으로 나가지 않으며, 서버로 전송되지 않습니다.</p>
+      <table>
+        <thead>
+          <tr><th>저장소</th><th>키 이름</th><th>내용</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>localStorage</td><td><code>lotto_filter_spread</code></td><td>「당첨금 분산 방지」 필터 켜짐/꺼짐 상태</td></tr>
+          <tr><td>localStorage</td><td><code>lotto_filter_balance</code></td><td>「균형 필터」 켜짐/꺼짐 상태</td></tr>
+          <tr><td>localStorage</td><td><code>lotto_hot_sets</code> · <code>lotto_cold_sets</code> · <code>lotto_mix_sets</code></td><td>마지막으로 뽑아 둔 추천 조합 번호(최대 각 5조합)</td></tr>
+          <tr><td>localStorage</td><td><code>lotto_picked_round</code></td><td>조합을 마지막으로 뽑은 기준 회차 번호</td></tr>
+          <tr><td>sessionStorage</td><td><code>lotto_tab</code> · <code>lotto_sort</code></td><td>현재 보고 있는 탭, 통계 정렬 순서</td></tr>
+        </tbody>
+      </table>
+      <p>이 값들은 <strong>개인을 식별할 수 있는 정보가 아니며</strong>, 앱 설정 화면이나 기기 설정에서 앱 데이터를 삭제하거나 앱을 삭제하면 함께 지워집니다.</p>
+    </section>
+
+    <section id="s4">
+      <h2>4. 네트워크 통신 및 권한</h2>
+      <p>앱은 당첨 통계 데이터(<code>data.js</code>)를 앱 패키지에 포함해 배포하며, <strong>실행 중 인터넷에 연결해 데이터를 주고받지 않습니다.</strong> 앱이 기기에서 사용하는 권한은 없습니다. (Android WebView 기본 구성에 포함된 인터넷 권한은 선언만 되어 있으며, 현재 버전에서는 외부로 전송하는 데이터가 없습니다.)</p>
+      <p>향후 광고(예: Google AdMob) 연동이나 통계 자동 갱신 기능이 추가되는 경우, 이 방침을 먼저 개정하고 앱 업데이트로 알려드립니다.</p>
+    </section>
+
+    <section id="s5">
+      <h2>5. 제3자 제공 및 처리 위탁</h2>
+      <p>앱은 개인정보를 수집하지 않으므로 제3자에게 제공하거나 처리 업무를 위탁하지 않습니다. Google Play 등 앱 마켓은 앱 다운로드·업데이트를 위해 자체 정책에 따라 정보를 처리할 수 있으며, 이는 해당 서비스의 개인정보처리방침을 따릅니다.</p>
+    </section>
+
+    <section id="s6">
+      <h2>6. 아동의 개인정보</h2>
+      <p>앱은 만 14세 미만 아동을 포함한 누구로부터도 개인정보를 수집하지 않습니다. 앱은 번호 생성 외에 채팅, 게시, 결제 등 이용자 간 소통 기능을 제공하지 않습니다.</p>
+    </section>
+
+    <section id="s7">
+      <h2>7. 이용자의 권리</h2>
+      <p>수집·보관하는 개인정보가 없으므로 열람·정정·삭제를 요청할 대상이 없습니다. 기기에 저장된 앱 설정·조합 기록은 기기 설정(설정 → 앱 → 로또 번호 추천기 → 저장공간 → 데이터 삭제) 또는 앱 삭제로 언제든 직접 지울 수 있습니다.</p>
+    </section>
+
+    <section id="s8">
+      <h2>8. 보관 기간 및 파기</h2>
+      <p>앱은 서버에 정보를 보관하지 않습니다. 기기 내 저장 정보(localStorage · sessionStorage)는 이용자가 앱을 삭제하거나 앱 데이터를 삭제하는 시점에 즉시 파기됩니다.</p>
+    </section>
+
+    <section id="s9">
+      <h2>9. 방침의 변경</h2>
+      <p>이 방침은 관련 법령이나 앱 기능 변경(예: 광고 연동, 온라인 데이터 갱신)에 따라 개정될 수 있습니다. 개정 시 시행일과 변경 내용을 이 페이지 상단에 명시하며, 중요한 변경은 앱 업데이트 또는 스토어 공지로 안내합니다.</p>
+    </section>
+
+    <section id="s10">
+      <h2>10. 문의처</h2>
+      <p>본 방침이나 앱의 개인정보 처리에 대해 문의가 있으시면 아래 이메일로 연락해 주세요.</p>
+      <ul>
+        <li>개발자: 주니파파</li>
+        <li>이메일: <a href="mailto:easyhoo0825@gmail.com">easyhoo0825@gmail.com</a></li>
+      </ul>
+      <p>문의 시 개인정보를 요청하지 않으며, 회신 목적으로 제공된 연락처는 문의 처리 후 지체 없이 파기합니다.</p>
+    </section>
+  </main>
+
+  <footer class="doc">
+    <p>© 2026 주니파파 · 로또 번호 추천기 — 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.</p>
+    <p><a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">맨 위로</a></p>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+name: Weekly Lotto Data Update
+
+# 매주 토요일 추첨(20:35 KST) 이후 공식 당첨 결과를 받아 www/data.js 를 자동 갱신한다.
+#  - cron 은 UTC 기준: '30 13 * * 6' = 매주 토요일 22:30 KST (13:30 UTC)
+#  - data.js 가 바뀌면 커밋·푸시하고 build-aab.yml 을 workflow_dispatch 로 이어서 실행한다.
+#    (GITHUB_TOKEN 으로 만든 push 는 다른 워크플로를 자동 트리거하지 않으므로 dispatch 를 명시한다)
+#  - 수동 실행: Actions 탭 → Weekly Lotto Data Update → Run workflow
+
+on:
+  schedule:
+    - cron: '30 13 * * 6'
+  workflow_dispatch:
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update-data:
+    name: Fetch latest draw & update www/data.js
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch latest draw and regenerate www/data.js
+        run: python3 scripts/update_data.py --fetch
+
+      - name: Commit and push if data.js changed
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- www/data.js; then
+            echo "data.js 변경 없음 (이미 최신 회차)"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git add www/data.js
+            git commit -m "chore(data): update lotto stats $(TZ=Asia/Seoul date +%Y-%m-%d)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger AAB build workflow
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run build-aab.yml --ref "${GITHUB_REF_NAME}"
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### 로또 데이터 갱신"
+            echo ""
+            echo "- 기준 회차: $(grep -m1 '"latestRound"' www/data.js | tr -d ' ,')"
+            echo "- 최신 회차 날짜: $(grep -m1 '"latestDate"' www/data.js | tr -d ' ,')"
+            echo "- data.js 변경: ${{ steps.commit.outputs.changed }}"
+          } >> "$GITHUB_STEP_SUMMARY"

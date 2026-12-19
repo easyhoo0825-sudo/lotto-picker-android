@@ -1,0 +1,25 @@
+{
+  "name": "lotto-picker-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "로또 번호 추천기 (주니파파) - Google Play 출시용 Capacitor Android 래퍼",
+  "license": "UNLICENSED",
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android",
+    "update:data": "python3 scripts/update_data.py --fetch",
+    "build:apk": "cd android && ./gradlew assembleRelease",
+    "build:aab": "cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,150 @@
+name: Build Android AAB / APK
+
+# 「로또 번호 추천기」 Google Play 출시용 빌드 워크플로
+#  - Ubuntu 러너에 Node.js + JDK + Android SDK 를 설정하고
+#    `npx cap sync android`(android/ 폴더가 없으면 `npx cap add android`) 후
+#    `./gradlew bundleRelease`(.aab) 와 `assembleRelease`(.apk) 를 실행한다.
+#
+#  [툴체인 버전에 대한 참고]
+#  Google Play 는 2026-08-31 부터 새 앱에 targetSdkVersion 36(Android 16) 이상을 요구한다.
+#  targetSdk 36 / compileSdk 36 을 지원하는 Capacitor 8 은 Node.js 22+ 와 JDK 21 을 요구하므로
+#  (이전 Capacitor 6 = Node 20/JDK 17 조합은 targetSdk 34 라 Play Console 업로드가 거부됨)
+#  이 워크플로는 Node 22 + JDK 21 + Capacitor 8.7.1(android/variables.gradle 에서 API 36) 을 사용한다.
+#
+#  [서명]
+#  - GitHub Secrets 에 아래 4개가 모두 있으면 release.keystore 로 서명한 .aab/.apk 를 만든다.
+#      KEYSTORE_BASE64   : keytool 로 만든 upload-keystore.jks 를 base64 한 문자열
+#      KEYSTORE_PASSWORD : 키스토어 비밀번호
+#      KEY_ALIAS         : 키 별칭 (예: upload)
+#      KEY_PASSWORD      : 키 비밀번호
+#  - Secrets 가 없으면 디버그 키로 서명해 테스트용 .apk/.aab 를 만든다.
+#    (디버그 키 서명 AAB 는 Google Play 에 업로드할 수 없다 — 내부 테스트/사이드로드용)
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+      - 'store/**'
+      - 'docs/**'
+  pull_request:
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+      - 'store/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: build-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Capacitor Android build (targetSdk 36)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages (API 36)
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Capacitor sync (or add android platform if absent)
+        run: |
+          if [ -d android ]; then
+            npx cap sync android
+          else
+            npx cap add android
+          fi
+
+      - name: Prepare release signing (only when Secrets are set)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+            {
+              echo "storeFile=app/release.keystore"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/keystore.properties
+            echo "릴리즈 키스토어로 서명합니다."
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::KEYSTORE_BASE64 등 서명 Secrets 가 없어 디버그 키로 서명합니다. 이 AAB 는 Google Play 에 업로드할 수 없는 테스트용입니다."
+          fi
+
+      - name: Build release AAB and APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace
+
+      - name: Collect artifacts
+        id: collect
+        run: |
+          mkdir -p artifacts
+          if [ "${{ steps.signing.outputs.has_keystore }}" = "true" ]; then
+            suffix="signed"
+          else
+            suffix="TEST-ONLY-debug-signed"
+          fi
+          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/bundle/release/app-release.aab "artifacts/lotto-picker-${suffix}.aab"
+          cp android/app/build/outputs/apk/release/app-release.apk "artifacts/lotto-picker-${suffix}.apk"
+          ls -lh artifacts
+
+      - name: Upload .aab / .apk artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lotto-picker-${{ steps.collect.outputs.suffix }}-build${{ github.run_number }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### 로또 번호 추천기 빌드 결과"
+            echo ""
+            if [ "${{ steps.signing.outputs.has_keystore }}" = "true" ]; then
+              echo "- 서명: 릴리즈 키스토어 (Google Play 업로드 가능)"
+            else
+              echo "- 서명: **디버그 키 (테스트 전용 — Google Play 업로드 불가)**"
+            fi
+            echo "- data.js 기준 회차: $(grep -m1 '"latestRound"' www/data.js | tr -d ' ,')"
+            echo "- 아티팩트: 이 실행의 Artifacts 에서 \`lotto-picker-*.aab\` / \`lotto-picker-*.apk\` 다운로드"
+          } >> "$GITHUB_STEP_SUMMARY"

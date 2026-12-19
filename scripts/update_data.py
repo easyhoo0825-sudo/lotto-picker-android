@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""로또 번호 추천기 — 주간 당첨 통계 갱신 스크립트 (android-lotto-app 전용).
+
+동행복권 공식 당첨 결과 API에서 전체 회차를 받아
+1~45번 통계를 계산하고 www/data.js 를 다시 쓴다.
+(기존 mini-apps/lotto-picker/update_data.py 와 같은 계산식이며,
+ 이 저장소에서는 www/data.js 하나만 갱신하도록 독립 실행 가능하게 정리했다.)
+
+사용법:
+    python3 scripts/update_data.py --fetch           # 공식 API에서 받아 www/data.js 갱신
+    python3 scripts/update_data.py --json file.json  # 미리 받아 둔 공식 JSON으로 갱신
+    python3 scripts/update_data.py --fetch --csv downloads/lotto_stats.csv  # CSV도 함께 저장
+
+GitHub Actions: .github/workflows/update-data.yml (매주 토요일 밤 KST 자동 실행)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_JS_PATH = ROOT / "www" / "data.js"
+
+API_URL = "https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do?srchLtEpsd=all"
+KST = timezone(timedelta(hours=9))
+
+CSV_HEADER = [
+    "번호",
+    "1등_횟수",
+    "회차대비_출현율(%)",
+    "전체추첨공대비_점유율(%)",
+    "보너스_횟수",
+    "보너스_비율(%)",
+    "합계_횟수",
+]
+
+
+def fetch_official() -> bytes:
+    """동행복권 공식 API에서 전체 회차 JSON을 내려받는다."""
+    req = urllib.request.Request(
+        API_URL,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            ),
+            "Referer": "https://www.dhlottery.co.kr/gameResult.do?method=byWin",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"HTTP {resp.status}")
+        return resp.read()
+
+
+def atomic_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def load_rounds_from_bytes(raw: bytes) -> list[dict]:
+    payload = json.loads(raw.decode("utf-8-sig"))
+    records = payload["data"]["list"]
+    if not isinstance(records, list) or not records:
+        raise ValueError("응답에 회차 목록이 없습니다")
+
+    rounds: dict[int, dict] = {}
+    for rec in records:
+        try:
+            epsd = int(rec["ltEpsd"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if epsd <= 0:
+            continue
+        mains = [int(rec[f"tm{i}WnNo"]) for i in range(1, 7)]
+        bonus = int(rec["bnsWnNo"])
+        if not all(1 <= n <= 45 for n in mains) or not (1 <= bonus <= 45):
+            continue
+        if len(set(mains)) != 6:
+            continue
+        ymd = str(rec.get("ltRflYmd") or "").strip()
+        date = f"{ymd[0:4]}-{ymd[4:6]}-{ymd[6:8]}" if len(ymd) == 8 and ymd.isdigit() else ymd
+        rounds[epsd] = {"round": epsd, "date": date, "numbers": sorted(mains), "bonus": bonus}
+    if not rounds:
+        raise RuntimeError("회차 데이터를 찾지 못했습니다")
+    return [rounds[r] for r in sorted(rounds)]
+
+
+def compute_stats(rounds: list[dict]) -> dict:
+    latest = rounds[-1]
+    round_count = latest["round"]
+    main_counts = {n: 0 for n in range(1, 46)}
+    bonus_counts = {n: 0 for n in range(1, 46)}
+    for rec in rounds:
+        for n in rec["numbers"]:
+            main_counts[n] += 1
+        bonus_counts[rec["bonus"]] += 1
+
+    stats = []
+    for n in range(1, 46):
+        mc = main_counts[n]
+        bc = bonus_counts[n]
+        stats.append(
+            {
+                "no": n,
+                "mainCount": mc,
+                "mainRoundPct": round(mc / round_count * 100, 2),
+                "mainBallPct": round(mc / (round_count * 6) * 100, 2),
+                "bonusCount": bc,
+                "bonusPct": round(bc / round_count * 100, 2),
+                "totalCount": mc + bc,
+            }
+        )
+    return {
+        "latestRound": round_count,
+        "latestDate": latest["date"],
+        "latestNumbers": latest["numbers"],
+        "latestBonus": latest["bonus"],
+        "stats": stats,
+    }
+
+
+def write_csv(stats: dict, csv_path: Path) -> None:
+    rounds = stats["latestRound"]
+    rows = [
+        [
+            str(s["no"]),
+            str(s["mainCount"]),
+            f"{s['mainCount'] / rounds * 100:.2f}",
+            f"{s['mainCount'] / (rounds * 6) * 100:.2f}",
+            str(s["bonusCount"]),
+            f"{s['bonusCount'] / rounds * 100:.2f}",
+            str(s["totalCount"]),
+        ]
+        for s in stats["stats"]
+    ]
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = csv_path.with_name(csv_path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEADER)
+        w.writerows(rows)
+    os.replace(tmp, csv_path)
+
+
+def write_data_js(stats: dict, path: Path) -> None:
+    body = json.dumps(stats, ensure_ascii=False, indent=2)
+    js = (
+        "// 자동 생성 파일: android-lotto-app/scripts/update_data.py\n"
+        "// 매주 새 회차가 나오면 이 스크립트를 --fetch 로 실행해 갱신하세요.\n"
+        f"window.LOTTO_DATA = {body};\n"
+    )
+    atomic_write(path, js.encode("utf-8"))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="로또 번호 추천기 데이터 갱신")
+    parser.add_argument("--fetch", action="store_true", help="동행복권 공식 API에서 받아 갱신")
+    parser.add_argument("--json", type=Path, help="미리 받아 둔 공식 JSON 파일로 갱신")
+    parser.add_argument("--out", type=Path, default=DATA_JS_PATH, help="출력 data.js 경로")
+    parser.add_argument("--csv", type=Path, help="통계 CSV 도 함께 저장")
+    args = parser.parse_args()
+
+    if args.json is not None:
+        raw = args.json.read_bytes()
+    elif args.fetch:
+        print(f"[fetch] {API_URL}")
+        raw = fetch_official()
+    else:
+        parser.error("--fetch 또는 --json 을 지정하세요.")
+
+    try:
+        rounds = load_rounds_from_bytes(raw)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[error] 응답을 해석하지 못했습니다: {exc}", file=sys.stderr)
+        return 1
+
+    stats = compute_stats(rounds)
+    write_data_js(stats, args.out)
+    if args.csv is not None:
+        write_csv(stats, args.csv)
+
+    now = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
+    print(f"[완료] 기준 회차: {stats['latestRound']}회 ({stats['latestDate']})")
+    print(f"[완료] 최신 당첨번호: {', '.join(map(str, stats['latestNumbers']))} + 보너스 {stats['latestBonus']}")
+    print(f"[완료] 생성: {args.out} (1~45번 {len(stats['stats'])}개)")
+    print(f"[완료] 실행 시각: {now}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
