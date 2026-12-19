@@ -67,11 +67,21 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # 기본값 'tools platform-tools' 의 'tools' 패키지는 더 이상 SDK 저장소에 없어
+          # sdkmanager 가 실패한다. platform-tools 만 설치하고 API 36 패키지는 다음 스텝에서 설치한다.
+          packages: platform-tools
 
       - name: Install Android SDK packages (API 36)
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-          yes | sdkmanager --licenses > /dev/null || true
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
 
       - name: Install npm dependencies
         run: npm ci
