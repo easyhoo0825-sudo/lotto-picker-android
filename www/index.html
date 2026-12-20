@@ -249,6 +249,179 @@
     transform: translateX(18px);
     background: var(--on-key);
   }
+
+  /* 고정수 설정 */
+  .fixed-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+  .fixed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fixed-title {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .fixed-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .fixed-summary {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.35;
+  }
+  .fixed-head .btn.soft {
+    flex: none;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .fixed-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .fixed-empty {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+  .fixed-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px 0 4px;
+    border-radius: 999px;
+    background: var(--fill);
+    transition: transform 120ms ease-out;
+  }
+  .fixed-chip:active { transform: scale(.95); }
+  .fixed-chip .ball { --size: 32px; }
+  .fixed-chip .chip-x {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--quiet);
+  }
+  .fixed-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fixed-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+  }
+  .fixed-input::placeholder { color: var(--faint); }
+  .fixed-input:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+  .fixed-input-row .btn.soft {
+    flex: none;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .fixed-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    padding-top: 2px;
+  }
+  .mini-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 999px;
+    transition: transform 120ms ease-out;
+  }
+  .mini-cell:active { transform: scale(.94); }
+  .mini-cell .ball {
+    --size: 34px;
+    position: relative;
+  }
+  .mini-cell[aria-pressed="true"] .ball {
+    outline: 2px solid var(--key);
+    outline-offset: 2px;
+  }
+  .mini-cell[aria-pressed="true"] .ball::after {
+    content: '✓';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .fixed-count {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fixed-count-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fixed-count-label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .fixed-count-hint {
+    font-size: 12px;
+    color: var(--quiet);
+    text-align: right;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .seg-btn {
+    min-height: 44px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 120ms ease-out;
+  }
+  .seg-btn:active { transform: scale(.95); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .fixed-notice {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
   .btn {
     display: inline-flex;
     align-items: center;
@@ -516,6 +689,7 @@
     .latest-balls .ball { --size: 40px; }
     .rec-toolbar .btn.key { width: auto; min-width: 180px; }
     .filter-card { display: grid; grid-template-columns: 1fr 1fr; }
+    .fixed-grid { grid-template-columns: repeat(9, 1fr); }
     .rec-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -584,6 +758,36 @@
         </span>
         <span class="switch" aria-hidden="true"><span class="knob"></span></span>
       </button>
+    </div>
+    <div class="card fixed-card" role="group" aria-label="고정수 설정">
+      <div class="fixed-head">
+        <div class="fixed-title">
+          <span class="fixed-name">고정수</span>
+          <span class="fixed-summary" id="fixedSummary">고른 번호 없음 · 최대 5개</span>
+        </div>
+        <button class="btn soft" id="fixedReset" type="button">초기화</button>
+      </div>
+      <div class="fixed-chips" id="fixedChips"></div>
+      <div class="fixed-input-row">
+        <input class="fixed-input" id="fixedInput" type="text" inputmode="numeric" autocomplete="off" placeholder="번호 입력 (예: 7, 21)" aria-label="고정수 번호 입력">
+        <button class="btn soft" id="fixedAdd" type="button">추가</button>
+        <button class="btn soft" id="fixedGridToggle" type="button" aria-expanded="false" aria-controls="fixedGrid">번호판</button>
+      </div>
+      <div class="fixed-grid" id="fixedGrid" hidden></div>
+      <div class="fixed-count">
+        <div class="fixed-count-head">
+          <span class="fixed-count-label">적용 조합 수</span>
+          <span class="fixed-count-hint" id="fixedApplyHint">고정수를 고르면 적용돼요</span>
+        </div>
+        <div class="seg" id="fixedCountSeg" role="group" aria-label="고정수 적용 조합 수">
+          <button class="seg-btn" type="button" data-count="1" aria-pressed="false">1</button>
+          <button class="seg-btn" type="button" data-count="2" aria-pressed="false">2</button>
+          <button class="seg-btn" type="button" data-count="3" aria-pressed="false">3</button>
+          <button class="seg-btn" type="button" data-count="4" aria-pressed="false">4</button>
+          <button class="seg-btn" type="button" data-count="5" aria-pressed="false">5</button>
+        </div>
+      </div>
+      <p class="fixed-notice" id="fixedNotice" role="status" hidden></p>
     </div>
     <div class="rec-grid" id="recGrid"></div>
   </section>
@@ -686,6 +890,23 @@
   };
   var filters = { spread: true, balance: true };
 
+  /* ---------- 고정수 설정 ----------
+   * 사용자가 고른 고정수(최대 5개)와 고정수를 넣을 조합 수(1~5)를 저장한다.
+   * 값이 없으면 고정수 없음 · 5조합 전체 적용으로 본다. */
+  var MAX_FIXED = 5;
+  var FIXED_KEYS = {
+    numbers: 'lotto_fixed_numbers',
+    apply: 'lotto_fixed_apply'
+  };
+  var fixedState = { numbers: [], applyCount: 5 };
+
+  function containsAll(set, fixed) {
+    for (var i = 0; i < fixed.length; i++) {
+      if (set.indexOf(fixed[i]) === -1) return false;
+    }
+    return true;
+  }
+
   function sumOf(set) {
     var total = 0;
     for (var i = 0; i < set.length; i++) total += set[i];
@@ -743,11 +964,15 @@
 
   /* ---------- 조합 뽑기 ----------
    * takeWeighted: '지금까지 적게 쓰인 번호'일수록 높은 가중치를 주고
-   * 가중 표본 추출(지수 레이스)로 perSet개를 고른다. 세트 안은 오름차순.
+   * 가중 표본 추출(지수 레이스)로 count개를 고른다. 결과는 오름차순.
    * pickBalanced: 풀에서 perSet개씩 setsCount세트를 뽑는다.
+   * pickMixed: 상위 풀 3개 + 하위 풀 3개로 5세트를 뽑는다.
+   * 고정수가 있으면 앞의 applyCount세트에 고정수를 반드시 넣고 나머지 칸만 채운다.
    * 현재 필터를 만족하는 조합만 취하고, 같은 세트가 두 번 나오지 않는다.
-   * 800회 시도해도 없으면 규칙을 뒤에서부터 하나씩 완화한다. */
+   * 시도 상한(일반 800회 · 고정수 500회) 안에 없으면 규칙을 뒤에서부터
+   * 하나씩 완화하고, 그래도 없으면 중복만 피해 채운다. */
   var MAX_ATTEMPTS = 800;
+  var MAX_FIXED_ATTEMPTS = 500;
 
   function takeWeighted(pool, count, used) {
     var cands = pool.map(function (n) {
@@ -761,7 +986,9 @@
       .sort(function (a, b) { return a - b; });
   }
 
-  function pickBalanced(pool, perSet, setsCount) {
+  function pickBalanced(pool, perSet, setsCount, fixed, applyCount, relaxFlag) {
+    fixed = fixed || [];
+    applyCount = applyCount || 0;
     var used = {};
     pool.forEach(function (n) { used[n] = 0; });
     var seen = {};
@@ -770,33 +997,90 @@
 
     for (var s = 0; s < setsCount; s++) {
       var chosen = null;
-      for (var relax = 0; relax <= rules.length && !chosen; relax++) {
-        for (var attempt = 0; attempt < MAX_ATTEMPTS && !chosen; attempt++) {
-          var trial = takeWeighted(pool, perSet, used);
-          if (seen[trial.join(',')]) continue;
-          if (!passesRules(trial, rules, relax)) continue;
-          chosen = trial;
+      var useFixed = fixed.length > 0 && s < applyCount;
+
+      if (!useFixed) {
+        // 기존 동작: 풀에서 perSet개를 통째로 뽑는다.
+        for (var relax = 0; relax <= rules.length && !chosen; relax++) {
+          for (var attempt = 0; attempt < MAX_ATTEMPTS && !chosen; attempt++) {
+            var trial = takeWeighted(pool, perSet, used);
+            if (seen[trial.join(',')]) continue;
+            if (!passesRules(trial, rules, relax)) continue;
+            chosen = trial;
+          }
+        }
+        // 그래도 없으면(이론상 드묾) 중복만 피해 채운다.
+        if (!chosen) {
+          var extra = 0;
+          while (!chosen && extra < 5000) {
+            extra++;
+            var arr = shuffleInPlace(pool.slice()).slice(0, perSet)
+              .sort(function (a, b) { return a - b; });
+            if (!seen[arr.join(',')]) chosen = arr;
+          }
+        }
+      } else {
+        // 고정수 포함: 풀에서 고정수를 뺀 나머지 칸만 채운다.
+        var poolRest = pool.filter(function (n) { return fixed.indexOf(n) === -1; });
+        var need = Math.max(0, perSet - fixed.length);
+        for (var fRelax = 0; fRelax <= rules.length && !chosen; fRelax++) {
+          for (var fAttempt = 0; fAttempt < MAX_FIXED_ATTEMPTS && !chosen; fAttempt++) {
+            var rest = takeWeighted(poolRest, need, used);
+            if (rest.length < need) break;
+            var merged = fixed.concat(rest).sort(function (a, b) { return a - b; });
+            if (seen[merged.join(',')]) continue;
+            if (!passesRules(merged, rules, fRelax)) continue;
+            chosen = merged;
+            if (fRelax > 0 && relaxFlag) relaxFlag.relaxed = true;
+          }
+        }
+        // 고정수가 필터와 맞지 않아도 무한 루프 없이 조합은 만든다(필터 완전 완화).
+        if (!chosen) {
+          if (relaxFlag) relaxFlag.relaxed = true;
+          var allRest = [];
+          for (var n = 1; n <= 45; n++) {
+            if (fixed.indexOf(n) === -1) allRest.push(n);
+          }
+          var fExtra = 0;
+          while (!chosen && fExtra < 5000) {
+            fExtra++;
+            var tail = shuffleInPlace(allRest.slice()).slice(0, need);
+            var cand = fixed.concat(tail).sort(function (a, b) { return a - b; });
+            if (!seen[cand.join(',')]) chosen = cand;
+          }
         }
       }
-      // 그래도 없으면(이론상 드묾) 중복만 피해 채운다.
-      if (!chosen) {
-        var extra = 0;
-        while (!chosen && extra < 5000) {
-          extra++;
-          var arr = shuffleInPlace(pool.slice()).slice(0, perSet)
-            .sort(function (a, b) { return a - b; });
-          if (!seen[arr.join(',')]) chosen = arr;
-        }
-      }
+
       if (!chosen) break;
-      chosen.forEach(function (n) { used[n] += 1; });
+      chosen.forEach(function (n) { if (used[n] !== undefined) used[n] += 1; });
       seen[chosen.join(',')] = true;
       sets.push(chosen);
     }
     return sets;
   }
 
-  function pickMixed() {
+  /* 반반 조합에서 고정수가 상위·하위 풀의 몫을 차지한 뒤 남은 자리를 계산한다. */
+  function mixQuotas(fixed) {
+    var hotNeed = 3;
+    var coldNeed = 3;
+    for (var i = 0; i < fixed.length; i++) {
+      var n = fixed[i];
+      var inHot = HOT_POOL.indexOf(n) !== -1;
+      var inCold = COLD_POOL.indexOf(n) !== -1;
+      if (inHot && !inCold) {
+        if (hotNeed > 0) hotNeed--; else coldNeed--;
+      } else if (inCold && !inHot) {
+        if (coldNeed > 0) coldNeed--; else hotNeed--;
+      } else {
+        if (hotNeed >= coldNeed && hotNeed > 0) hotNeed--; else coldNeed--;
+      }
+    }
+    return { hot: Math.max(0, hotNeed), cold: Math.max(0, coldNeed) };
+  }
+
+  function pickMixed(fixed, applyCount, relaxFlag) {
+    fixed = fixed || [];
+    applyCount = applyCount || 0;
     var usedHot = {};
     var usedCold = {};
     HOT_POOL.forEach(function (n) { usedHot[n] = 0; });
@@ -809,38 +1093,90 @@
       var chosen = null;
       var chosenHot = null;
       var chosenCold = null;
-      for (var relax = 0; relax <= rules.length && !chosen; relax++) {
-        for (var attempt = 0; attempt < MAX_ATTEMPTS && !chosen; attempt++) {
-          var h = takeWeighted(HOT_POOL, 3, usedHot);
-          var c = takeWeighted(COLD_POOL, 3, usedCold);
-          var merged = h.concat(c).sort(function (a, b) { return a - b; });
-          var uniq = {};
-          var dup = false;
-          for (var k = 0; k < merged.length; k++) {
-            if (uniq[merged[k]]) { dup = true; break; }
-            uniq[merged[k]] = true;
+      var useFixed = fixed.length > 0 && i < applyCount;
+
+      if (!useFixed) {
+        // 기존 동작: 상위 3개 + 하위 3개.
+        for (var relax = 0; relax <= rules.length && !chosen; relax++) {
+          for (var attempt = 0; attempt < MAX_ATTEMPTS && !chosen; attempt++) {
+            var h = takeWeighted(HOT_POOL, 3, usedHot);
+            var c = takeWeighted(COLD_POOL, 3, usedCold);
+            var merged = h.concat(c).sort(function (a, b) { return a - b; });
+            var uniq = {};
+            var dup = false;
+            for (var k = 0; k < merged.length; k++) {
+              if (uniq[merged[k]]) { dup = true; break; }
+              uniq[merged[k]] = true;
+            }
+            if (dup) continue;
+            if (seen[merged.join(',')]) continue;
+            if (!passesRules(merged, rules, relax)) continue;
+            chosen = merged;
+            chosenHot = h;
+            chosenCold = c;
           }
-          if (dup) continue;
-          if (seen[merged.join(',')]) continue;
-          if (!passesRules(merged, rules, relax)) continue;
-          chosen = merged;
-          chosenHot = h;
-          chosenCold = c;
+        }
+        if (!chosen) {
+          var extra = 0;
+          while (!chosen && extra < 5000) {
+            extra++;
+            var h2 = shuffleInPlace(HOT_POOL.slice()).slice(0, 3).sort(function (a, b) { return a - b; });
+            var c2 = shuffleInPlace(COLD_POOL.slice()).slice(0, 3).sort(function (a, b) { return a - b; });
+            var m2 = h2.concat(c2).sort(function (a, b) { return a - b; });
+            if (!seen[m2.join(',')]) { chosen = m2; chosenHot = h2; chosenCold = c2; }
+          }
+        }
+      } else {
+        // 고정수 포함: 고정수가 상위·하위 풀에서 차지하는 자리를 빼고 나머지를 반반으로 채운다.
+        var quotas = mixQuotas(fixed);
+        var hotRest = HOT_POOL.filter(function (n) { return fixed.indexOf(n) === -1; });
+        var coldRest = COLD_POOL.filter(function (n) { return fixed.indexOf(n) === -1; });
+        for (var fRelax = 0; fRelax <= rules.length && !chosen; fRelax++) {
+          for (var fAttempt = 0; fAttempt < MAX_FIXED_ATTEMPTS && !chosen; fAttempt++) {
+            var fh = takeWeighted(hotRest, quotas.hot, usedHot);
+            var fc = takeWeighted(coldRest, quotas.cold, usedCold);
+            if (fh.length < quotas.hot || fc.length < quotas.cold) break;
+            var fm = fixed.concat(fh, fc).sort(function (a, b) { return a - b; });
+            var fUniq = {};
+            var fDup = false;
+            for (var fk = 0; fk < fm.length; fk++) {
+              if (fUniq[fm[fk]]) { fDup = true; break; }
+              fUniq[fm[fk]] = true;
+            }
+            if (fDup || fm.length !== 6) continue;
+            if (seen[fm.join(',')]) continue;
+            if (!passesRules(fm, rules, fRelax)) continue;
+            chosen = fm;
+            chosenHot = fh;
+            chosenCold = fc;
+            if (fRelax > 0 && relaxFlag) relaxFlag.relaxed = true;
+          }
+        }
+        // 필터를 모두 풀어도 없으면(중복 등) 1~45에서 무작위로 채운다.
+        if (!chosen) {
+          if (relaxFlag) relaxFlag.relaxed = true;
+          var allRest = [];
+          for (var n = 1; n <= 45; n++) {
+            if (fixed.indexOf(n) === -1) allRest.push(n);
+          }
+          var need = Math.max(0, 6 - fixed.length);
+          var fExtra = 0;
+          while (!chosen && fExtra < 5000) {
+            fExtra++;
+            var tail = shuffleInPlace(allRest.slice()).slice(0, need);
+            var cand = fixed.concat(tail).sort(function (a, b) { return a - b; });
+            if (!seen[cand.join(',')]) {
+              chosen = cand;
+              chosenHot = [];
+              chosenCold = [];
+            }
+          }
         }
       }
-      if (!chosen) {
-        var extra = 0;
-        while (!chosen && extra < 5000) {
-          extra++;
-          var h2 = shuffleInPlace(HOT_POOL.slice()).slice(0, 3).sort(function (a, b) { return a - b; });
-          var c2 = shuffleInPlace(COLD_POOL.slice()).slice(0, 3).sort(function (a, b) { return a - b; });
-          var m2 = h2.concat(c2).sort(function (a, b) { return a - b; });
-          if (!seen[m2.join(',')]) { chosen = m2; chosenHot = h2; chosenCold = c2; }
-        }
-      }
+
       if (!chosen) break;
-      chosenHot.forEach(function (n) { usedHot[n] += 1; });
-      chosenCold.forEach(function (n) { usedCold[n] += 1; });
+      if (chosenHot) chosenHot.forEach(function (n) { usedHot[n] = (usedHot[n] || 0) + 1; });
+      if (chosenCold) chosenCold.forEach(function (n) { usedCold[n] = (usedCold[n] || 0) + 1; });
       seen[chosen.join(',')] = true;
       sets.push(chosen);
     }
@@ -848,9 +1184,12 @@
   }
 
   function drawSets(kind) {
-    if (kind === 'hot') return pickBalanced(HOT_POOL, 6, 5);
-    if (kind === 'cold') return pickBalanced(COLD_POOL, 6, 5);
-    return pickMixed();
+    var fixed = fixedState.numbers;
+    var apply = fixed.length > 0 ? fixedState.applyCount : 0;
+    var relaxFlag = { relaxed: false };
+    if (kind === 'hot') return pickBalanced(HOT_POOL, 6, 5, fixed, apply, relaxFlag);
+    if (kind === 'cold') return pickBalanced(COLD_POOL, 6, 5, fixed, apply, relaxFlag);
+    return pickMixed(fixed, apply, relaxFlag);
   }
 
   /* ---------- localStorage ---------- */
@@ -905,6 +1244,35 @@
     writeStore(FILTER_KEYS[name], filters[name] ? '1' : '0');
   }
 
+  /* 고정수는 값이 없으면 빈 목록, 적용 조합 수는 5(전체)로 본다. */
+  function loadFixed() {
+    var raw = readStore(FIXED_KEYS.numbers);
+    if (raw) {
+      try {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          var seen = {};
+          var clean = [];
+          arr.forEach(function (n) {
+            if (typeof n === 'number' && n === Math.floor(n) && n >= 1 && n <= 45 &&
+                !seen[n] && clean.length < MAX_FIXED) {
+              seen[n] = true;
+              clean.push(n);
+            }
+          });
+          fixedState.numbers = clean.sort(function (a, b) { return a - b; });
+        }
+      } catch (e) {}
+    }
+    var applyRaw = readStore(FIXED_KEYS.apply);
+    var applyNum = parseInt(applyRaw, 10);
+    fixedState.applyCount = (applyNum >= 1 && applyNum <= 5) ? applyNum : 5;
+  }
+  function saveFixed() {
+    writeStore(FIXED_KEYS.numbers, JSON.stringify(fixedState.numbers));
+    writeStore(FIXED_KEYS.apply, String(fixedState.applyCount));
+  }
+
   var setsState = { hot: null, cold: null, mix: null };
 
   /* 첫 로드: 저장값이 없거나 latestRound가 바뀌었거나 현재 필터를 만족하지 않으면
@@ -916,9 +1284,17 @@
     var drewNew = false;
     var rules = filterRules(filters);
 
+    var fixed = fixedState.numbers;
+    var apply = fixed.length > 0 ? fixedState.applyCount : 0;
+
     kinds.forEach(function (kind) {
       var saved = current ? loadSets(STORE[kind]) : null;
-      var fitsFilter = saved && saved.every(function (set) {
+      var fitsFilter = saved && saved.every(function (set, idx) {
+        if (idx < apply) {
+          // 고정수를 넣은 조합은 고정수를 포함해야 하고,
+          // 고정수와 필터가 맞지 않아 필터를 완화했을 수 있으므로 포함만 확인한다.
+          return containsAll(set, fixed);
+        }
         return passesRules(set, rules, 0);
       });
       if (fitsFilter) {
@@ -1134,6 +1510,7 @@
     saveSets(STORE[kind], setsState[kind]);
     ensureRoundStored();
     renderSets(kind, true);
+    renderFixedNotice();
   }
 
   function redrawEverything() {
@@ -1143,7 +1520,194 @@
     });
     ensureRoundStored();
     renderAllSets(true);
+    renderFixedNotice();
     showToast('15조합을 새로 뽑았어요');
+  }
+
+  /* ---------- 고정수 UI ---------- */
+  function renderFixedNotice() {
+    var box = document.getElementById('fixedNotice');
+    if (!box) return;
+    var show = false;
+    if (fixedState.numbers.length > 0) {
+      var rules = filterRules(filters);
+      var apply = fixedState.applyCount;
+      ['hot', 'cold', 'mix'].forEach(function (kind) {
+        var list = setsState[kind] || [];
+        for (var i = 0; i < apply && i < list.length; i++) {
+          if (!passesRules(list[i], rules, 0)) show = true;
+        }
+      });
+    }
+    box.hidden = !show;
+    box.textContent = show ? '고정수와 필터가 맞지 않아 일부 필터를 풀고 조합했어요.' : '';
+  }
+
+  function renderFixedUI() {
+    var nums = fixedState.numbers;
+    var apply = fixedState.applyCount;
+
+    var summary = document.getElementById('fixedSummary');
+    if (summary) {
+      summary.textContent = nums.length
+        ? '고정수 ' + nums.length + '개 선택 · 최대 ' + MAX_FIXED + '개'
+        : '고른 번호 없음 · 최대 ' + MAX_FIXED + '개';
+    }
+
+    var chips = document.getElementById('fixedChips');
+    if (chips) {
+      chips.textContent = '';
+      if (nums.length === 0) {
+        chips.appendChild(el('p', 'fixed-empty', '번호를 고르면 지정한 조합에 꼭 들어가요'));
+      } else {
+        nums.forEach(function (n) {
+          var chip = el('button', 'fixed-chip');
+          chip.type = 'button';
+          chip.setAttribute('aria-label', n + '번 고정수 해제');
+          chip.appendChild(ballEl(n));
+          chip.appendChild(el('span', 'chip-x', '×'));
+          chip.addEventListener('click', function () { removeFixedNumber(n); });
+          chips.appendChild(chip);
+        });
+      }
+    }
+
+    var cells = document.querySelectorAll('#fixedGrid .mini-cell');
+    for (var i = 0; i < cells.length; i++) {
+      var no = parseInt(cells[i].getAttribute('data-no'), 10);
+      var on = nums.indexOf(no) !== -1;
+      cells[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      cells[i].setAttribute('aria-label', no + '번 고정수 ' + (on ? '해제' : '선택'));
+    }
+
+    var segs = document.querySelectorAll('#fixedCountSeg .seg-btn');
+    for (var j = 0; j < segs.length; j++) {
+      var c = parseInt(segs[j].getAttribute('data-count'), 10);
+      var active = c === apply;
+      segs[j].classList.toggle('is-active', active);
+      segs[j].setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+
+    var hint = document.getElementById('fixedApplyHint');
+    if (hint) {
+      hint.textContent = nums.length
+        ? (apply >= 5 ? '5조합 전체에 포함' : '각 섹션 1~' + apply + '번 조합에 포함')
+        : '고정수를 고르면 적용돼요';
+    }
+  }
+
+  function redrawForFixedChange() {
+    ['hot', 'cold', 'mix'].forEach(function (kind) {
+      setsState[kind] = drawSets(kind);
+      saveSets(STORE[kind], setsState[kind]);
+    });
+    ensureRoundStored();
+    renderAllSets(true);
+    renderFixedNotice();
+  }
+
+  function removeFixedNumber(n) {
+    var idx = fixedState.numbers.indexOf(n);
+    if (idx === -1) return;
+    fixedState.numbers.splice(idx, 1);
+    saveFixed();
+    renderFixedUI();
+    redrawForFixedChange();
+  }
+
+  function toggleFixedNumber(n) {
+    var idx = fixedState.numbers.indexOf(n);
+    if (idx !== -1) {
+      removeFixedNumber(n);
+      return;
+    }
+    if (fixedState.numbers.length >= MAX_FIXED) {
+      showToast('고정수는 최대 ' + MAX_FIXED + '개까지 고를 수 있어요');
+      return;
+    }
+    fixedState.numbers.push(n);
+    fixedState.numbers.sort(function (a, b) { return a - b; });
+    saveFixed();
+    renderFixedUI();
+    redrawForFixedChange();
+  }
+
+  function resetFixed() {
+    if (fixedState.numbers.length === 0) return;
+    fixedState.numbers = [];
+    saveFixed();
+    renderFixedUI();
+    redrawForFixedChange();
+    showToast('고정수를 초기화했어요');
+  }
+
+  function setFixedApplyCount(count) {
+    if (!(count >= 1 && count <= 5) || count === fixedState.applyCount) return;
+    fixedState.applyCount = count;
+    saveFixed();
+    renderFixedUI();
+    if (fixedState.numbers.length > 0) {
+      redrawForFixedChange();
+      showToast('고정수를 ' + (count >= 5 ? '5조합 전체' : '각 섹션 1~' + count + '번 조합') + '에 적용했어요');
+    } else {
+      renderFixedNotice();
+    }
+  }
+
+  function parseFixedInput(text) {
+    var tokens = String(text).split(/[\s,，、·]+/).filter(function (t) { return t.length > 0; });
+    var nums = [];
+    var bad = false;
+    tokens.forEach(function (t) {
+      if (!/^\d+$/.test(t)) { bad = true; return; }
+      var n = parseInt(t, 10);
+      if (n < 1 || n > 45) { bad = true; return; }
+      nums.push(n);
+    });
+    return { nums: nums, bad: bad };
+  }
+
+  function addFixedFromInput() {
+    var input = document.getElementById('fixedInput');
+    if (!input) return;
+    var raw = input.value;
+    if (!String(raw).trim()) return;
+    var parsed = parseFixedInput(raw);
+    var added = 0;
+    var overflow = false;
+    parsed.nums.forEach(function (n) {
+      if (fixedState.numbers.indexOf(n) !== -1) return;
+      if (fixedState.numbers.length >= MAX_FIXED) { overflow = true; return; }
+      fixedState.numbers.push(n);
+      added++;
+    });
+    fixedState.numbers.sort(function (a, b) { return a - b; });
+    input.value = '';
+    if (added > 0) {
+      saveFixed();
+      renderFixedUI();
+      redrawForFixedChange();
+    }
+    if (overflow) showToast('고정수는 최대 ' + MAX_FIXED + '개까지 고를 수 있어요');
+    else if (parsed.bad) showToast('1~45 사이 번호만 넣어 주세요');
+    else if (added === 0 && parsed.nums.length > 0) showToast('이미 고른 번호예요');
+  }
+
+  function buildFixedUI() {
+    var grid = document.getElementById('fixedGrid');
+    if (!grid) return;
+    for (var n = 1; n <= 45; n++) {
+      (function (num) {
+        var cell = el('button', 'mini-cell');
+        cell.type = 'button';
+        cell.setAttribute('data-no', String(num));
+        cell.setAttribute('aria-pressed', 'false');
+        cell.setAttribute('aria-label', num + '번 고정수 선택');
+        cell.appendChild(ballEl(num));
+        cell.addEventListener('click', function () { toggleFixedNumber(num); });
+        grid.appendChild(cell);
+      })(n);
+    }
   }
 
   /* ---------- 필터 스위치 ---------- */
@@ -1165,6 +1729,7 @@
     });
     ensureRoundStored();
     renderAllSets(true);
+    renderFixedNotice();
     showToast((name === 'spread' ? '당첨금 분산 방지' : '균형 필터') +
       (filters[name] ? ' 켜짐' : ' 꺼짐') + ' · 다시 뽑았어요');
   }
@@ -1250,15 +1815,50 @@
   /* ---------- 초기화 ---------- */
   renderHeader();
   loadFilters();
+  loadFixed();
   renderFilterControls();
+  buildFixedUI();
   buildSections();
   var drewNew = loadOrDrawSets();
   renderAllSets(drewNew);
+  renderFixedUI();
+  renderFixedNotice();
   renderStats();
 
   document.getElementById('filterSpread').addEventListener('click', function () { toggleFilter('spread'); });
   document.getElementById('filterBalance').addEventListener('click', function () { toggleFilter('balance'); });
   document.getElementById('redrawAll').addEventListener('click', redrawEverything);
+
+  document.getElementById('fixedReset').addEventListener('click', resetFixed);
+  document.getElementById('fixedAdd').addEventListener('click', addFixedFromInput);
+  var fixedInput = document.getElementById('fixedInput');
+  if (fixedInput) {
+    fixedInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addFixedFromInput();
+      }
+    });
+  }
+  var fixedGridToggle = document.getElementById('fixedGridToggle');
+  if (fixedGridToggle) {
+    fixedGridToggle.addEventListener('click', function () {
+      var grid = document.getElementById('fixedGrid');
+      if (!grid) return;
+      var open = grid.hidden;
+      grid.hidden = !open;
+      fixedGridToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      fixedGridToggle.textContent = open ? '번호판 접기' : '번호판';
+    });
+  }
+  var fixedSegs = document.querySelectorAll('#fixedCountSeg .seg-btn');
+  for (var segIdx = 0; segIdx < fixedSegs.length; segIdx++) {
+    (function (seg) {
+      seg.addEventListener('click', function () {
+        setFixedApplyCount(parseInt(seg.getAttribute('data-count'), 10));
+      });
+    })(fixedSegs[segIdx]);
+  }
 
   var redrawBtns = document.querySelectorAll('.redraw-one');
   for (var i = 0; i < redrawBtns.length; i++) {
