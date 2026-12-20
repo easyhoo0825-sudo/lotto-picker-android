@@ -640,7 +640,7 @@
     text-wrap: balance;
   }
 
-  /* Play Store 심사용 안내(면책) 문구 */
+  /* Play Store 심사용 안내(면책) 문구 (Android 앱 전용) */
   .disclaimer {
     margin-top: 4px;
     padding: 10px 10px 0;
@@ -651,6 +651,365 @@
     line-height: 1.55;
     text-wrap: balance;
   }
+
+  /* 하단: 홈 화면에 추가 + 메뉴 */
+  .home-add {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+  }
+  .home-add-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .home-add-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    object-fit: contain;
+  }
+  .home-add-copy { min-width: 0; }
+  .home-add-copy h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .home-add-copy p {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+  .foot-menu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .foot-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 6px;
+    border-radius: var(--r-inner);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    transition: transform 120ms ease-out, color 140ms ease-out;
+  }
+  .foot-link:active { transform: scale(.97); color: var(--text); }
+
+  /* 모달 팝업 */
+  body.modal-open { overflow: hidden; }
+  .modal-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / .42);
+  }
+  .modal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 560px);
+    max-height: min(88dvh, 780px);
+    background: var(--card);
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-in 200ms ease-out both;
+  }
+  .modal:focus { outline: none; }
+  @keyframes sheet-in {
+    from { transform: translateY(24px); opacity: .5; }
+    to   { transform: none; opacity: 1; }
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 14px 6px 20px;
+  }
+  .modal-head h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    transition: transform 120ms ease-out;
+  }
+  .modal-close:active { transform: scale(.94); }
+  .modal-close .glyph { width: 20px; height: 20px; }
+  .modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 6px 20px 20px;
+  }
+  .m-intro {
+    font-size: 13.5px;
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+  .m-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .m-sec h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+  .m-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .m-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .m-item {
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .m-item dt {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .m-item dd {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .m-steps {
+    margin: 0;
+    padding-left: 18px;
+    list-style: decimal;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .m-steps li::marker { color: var(--quiet); }
+  .m-text {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .m-foot {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .m-quote {
+    margin: 0;
+    padding: 16px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+    font-size: 15px;
+    line-height: 1.65;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .m-ok { width: 100%; }
+
+  /* 역대 당첨자 */
+  .win-summary {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .win-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .wc-k {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.35;
+  }
+  .wc-v {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .win-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--fill);
+  }
+  .win-search:focus-within { outline: 2px solid var(--key); outline-offset: 2px; }
+  .win-search .glyph { color: var(--quiet); }
+  .win-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+  .win-input::placeholder { color: var(--faint); }
+  .win-meta {
+    margin-top: -8px;
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .win-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .win-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .win-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .win-round {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .win-date { font-size: 12px; color: var(--quiet); }
+  .win-count {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .win-balls {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .win-balls .ball { --size: 24px; }
+  .win-balls .plus {
+    flex: none;
+    margin: 0 1px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--quiet);
+    line-height: 1;
+  }
+  .win-prize {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+  .win-empty {
+    padding: 18px 4px;
+    font-size: 13px;
+    color: var(--quiet);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .win-more { width: 100%; }
+
+  /* 피드백 보내기 */
+  .feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+  }
+  .feedback h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .feedback p {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .feedback-mail {
+    -webkit-user-select: all;
+    user-select: all;
+    word-break: break-all;
+  }
+  .feedback .feedback-mail {
+    margin-top: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .feedback-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .feedback-actions .btn { width: 100%; }
+  a.btn { text-decoration: none; }
 
   .toast {
     position: fixed;
@@ -709,6 +1068,15 @@
       column-gap: 28px;
     }
     .stat-row { break-inside: avoid; }
+    .home-add { flex-direction: row; align-items: center; }
+    .home-add-top { flex: 1 1 auto; }
+    .home-add .btn.key { width: auto; min-width: 180px; flex: none; }
+    .feedback-actions { flex-direction: row; }
+    .feedback-actions .btn { width: auto; min-width: 160px; }
+    .foot-menu { width: 100%; max-width: 520px; margin: 0 auto; }
+    .modal-layer { align-items: center; padding: 24px; }
+    .modal { border-radius: var(--r-card); max-height: min(84dvh, 800px); }
+    .win-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -721,6 +1089,14 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="glyph-repeat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4"/></symbol>
+    <symbol id="glyph-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 15.5l5 5"/></symbol>
+  </defs>
+</svg>
 <main class="wrap">
   <header class="hero">
     <div class="hero-copy">
@@ -807,10 +1183,55 @@
 
   <p class="note" id="note"></p>
 
+  <section class="card home-add" aria-labelledby="homeAddTitle">
+    <div class="home-add-top">
+      <svg class="home-add-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <circle cx="13" cy="14" r="9.5" fill="#FBC400"/>
+        <circle cx="27" cy="15" r="8.5" fill="#69C8F2"/>
+        <circle cx="20" cy="27" r="9" fill="#FF7272"/>
+        <text x="13" y="17.5" text-anchor="middle" font-size="8" font-weight="700" fill="#111214">7</text>
+        <text x="27" y="18" text-anchor="middle" font-size="7.5" font-weight="700" fill="#111214">23</text>
+        <text x="20" y="30" text-anchor="middle" font-size="7.5" font-weight="700" fill="#111214">41</text>
+      </svg>
+      <div class="home-add-copy">
+        <h2 id="homeAddTitle">로또 번호 추천기</h2>
+        <p>홈 화면에 추가하면 아이콘 한 번으로 바로 열어요.</p>
+      </div>
+    </div>
+    <button class="btn key" id="homeAddBtn" type="button" aria-haspopup="dialog">홈 화면에 추가</button>
+  </section>
+  <nav class="foot-menu" aria-label="앱 안내">
+    <button class="foot-link" id="menuGuide" type="button" aria-haspopup="dialog">생성 기준</button>
+    <button class="foot-link" id="menuWinners" type="button" aria-haspopup="dialog">역대 당첨자</button>
+    <button class="foot-link" id="menuAbout" type="button" aria-haspopup="dialog">개발 의도</button>
+  </nav>
+  <section class="card feedback" aria-labelledby="feedbackTitle">
+    <div class="feedback-copy">
+      <h2 id="feedbackTitle">피드백 보내기</h2>
+      <p>불편한 점이나 바라는 기능이 있으면 메일로 알려 주세요.</p>
+    </div>
+    <div class="feedback-actions">
+      <a class="btn key" id="feedbackMail" href="mailto:easyhoo0825@gmail.com?subject=%5B%EB%A1%9C%EB%98%90%20%EB%B2%88%ED%98%B8%20%EC%B6%94%EC%B2%9C%EA%B8%B0%5D%20%ED%94%BC%EB%93%9C%EB%B0%B1">메일 앱으로 보내기</a>
+      <button class="btn soft" id="feedbackCopy" type="button" data-email="easyhoo0825@gmail.com">이메일 주소 복사</button>
+    </div>
+    <p class="feedback-mail">easyhoo0825@gmail.com</p>
+  </section>
   <footer class="disclaimer" aria-label="앱 안내">
     <p>본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.</p>
   </footer>
 </main>
+<div class="modal-layer" id="modalLayer" hidden>
+  <div class="modal-scrim" id="modalScrim"></div>
+  <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <header class="modal-head">
+      <h2 id="modalTitle"></h2>
+      <button class="modal-close" id="modalClose" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+  </section>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
@@ -1811,6 +2232,404 @@
       panel.hidden = !active;
     });
   }
+
+  /* ---------- 역대 당첨자 데이터 ---------- */
+  function escapeHtml(v) {
+    return String(v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function formatWon(v) {
+    v = Number(v) || 0;
+    if (v <= 0) return '0원';
+    var eok = Math.floor(v / 100000000);
+    var man = Math.floor((v % 100000000) / 10000);
+    var parts = [];
+    if (eok > 0) parts.push(eok.toLocaleString('ko-KR') + '억');
+    if (man > 0) parts.push(man.toLocaleString('ko-KR') + '만');
+    if (!parts.length) return v.toLocaleString('ko-KR') + '원';
+    return parts.join(' ') + ' 원';
+  }
+  function ballHtml(n) {
+    return '<span class="ball ' + ballColor(n) + '" aria-hidden="true">' + n + '</span>';
+  }
+  var roundsData = (function () {
+    var raw = Array.isArray(D.rounds) ? D.rounds : [];
+    var out = [];
+    raw.forEach(function (x) {
+      if (!x || typeof x.r !== 'number' || !Array.isArray(x.n) || x.n.length !== 6) return;
+      out.push({
+        r: x.r,
+        d: typeof x.d === 'string' ? x.d : '',
+        w: typeof x.w === 'number' ? x.w : 0,
+        p: typeof x.p === 'number' ? x.p : 0,
+        n: x.n.slice(),
+        b: typeof x.b === 'number' ? x.b : 0
+      });
+    });
+    return out; // data.js rounds 는 이미 최신 회차 우선
+  })();
+
+  function winRowHtml(x) {
+    var count = x.w > 0 ? '1등 ' + x.w + '명' : '1등 없음';
+    var prize = (x.w > 0 && x.p > 0)
+      ? '1인당 ' + formatWon(x.p)
+      : '1등 당첨자 없음 · 다음 회차로 이월';
+    var balls = '';
+    for (var i = 0; i < x.n.length; i++) balls += ballHtml(x.n[i]);
+    return '<li class="win-row">' +
+      '<div class="win-top">' +
+        '<span class="win-round">' + x.r + '회</span>' +
+        '<span class="win-date">' + escapeHtml(x.d) + '</span>' +
+        '<span class="win-count">' + count + '</span>' +
+      '</div>' +
+      '<div class="win-balls" role="img" aria-label="' + x.r + '회 당첨번호 ' +
+        x.n.join(', ') + ', 보너스 ' + x.b + '">' +
+        balls + '<span class="plus" aria-hidden="true">+</span>' + ballHtml(x.b) +
+      '</div>' +
+      '<div class="win-prize">' + prize + '</div>' +
+      '</li>';
+  }
+
+  /* ---------- 모달 팝업 ---------- */
+  var modalLayer = document.getElementById('modalLayer');
+  var modalScrim = document.getElementById('modalScrim');
+  var modalEl = document.getElementById('modal');
+  var modalTitle = document.getElementById('modalTitle');
+  var modalBody = document.getElementById('modalBody');
+  var modalClose = document.getElementById('modalClose');
+  var lastFocused = null;
+
+  var MODALS = {
+    guide: { title: '생성 기준', build: buildGuideModal },
+    winners: { title: '역대 당첨자', build: buildWinnersModal },
+    about: { title: '개발 의도', build: buildAboutModal },
+    homeadd: { title: '홈 화면에 추가', build: buildHomeAddModal }
+  };
+
+  function openModal(key, opener) {
+    var cfg = MODALS[key];
+    if (!cfg) return;
+    lastFocused = opener || document.activeElement;
+    modalTitle.textContent = cfg.title;
+    modalBody.textContent = '';
+    modalBody.scrollTop = 0;
+    cfg.build(modalBody);
+    modalLayer.hidden = false;
+    document.body.classList.add('modal-open');
+    modalClose.focus();
+  }
+
+  function closeModal() {
+    if (modalLayer.hidden) return;
+    modalLayer.hidden = true;
+    document.body.classList.remove('modal-open');
+    modalBody.textContent = '';
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    lastFocused = null;
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  modalScrim.addEventListener('click', closeModal);
+  modalEl.addEventListener('click', function (e) {
+    if (e.target === modalEl) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (modalLayer.hidden) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      var nodes = modalEl.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      var list = [];
+      for (var i = 0; i < nodes.length; i++) {
+        if (!nodes[i].disabled) list.push(nodes[i]);
+      }
+      if (!list.length) return;
+      var first = list[0];
+      var last = list[list.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === modalEl)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  function addModalSection(body, title, items, tagText) {
+    var sec = el('section', 'm-sec');
+    var h3 = el('h3');
+    h3.appendChild(document.createTextNode(title));
+    if (tagText) h3.appendChild(el('span', 'm-tag', tagText));
+    sec.appendChild(h3);
+    var dl = el('dl', 'm-list');
+    items.forEach(function (it) {
+      var row = el('div', 'm-item');
+      row.appendChild(el('dt', null, it[0]));
+      row.appendChild(el('dd', null, it[1]));
+      dl.appendChild(row);
+    });
+    sec.appendChild(dl);
+    body.appendChild(sec);
+    return sec;
+  }
+
+  function buildGuideModal(body) {
+    body.appendChild(el('p', 'm-intro',
+      '번호는 1~' + D.latestRound + '회 공식 당첨 결과를 기준으로 만들고, 아래 기준으로 걸러요.'));
+    addModalSection(body, '추천 풀 나누기', [
+      ['최다 출현', '1등 번호가 많이 나온 상위 18개 번호 풀에서 5조합을 뽑아요.'],
+      ['최소 출현', '1등 번호가 적게 나온 하위 18개 번호 풀에서 5조합을 뽑아요.'],
+      ['반반 조합', '상위 18개 풀에서 3개, 하위 18개 풀에서 3개를 섞어 5조합을 뽑아요.'],
+      ['가중 뽑기', '같은 풀 안에서도 앞 조합에 덜 쓰인 번호일수록 조금 더 잘 뽑히고, 같은 조합이 두 번 나오지 않아요.']
+    ]);
+    addModalSection(body, '당첨금 분산 방지 필터', [
+      ['32~45번 2개 이상', '고번호가 하나도 없는 인기 조합에 당첨이 몰리지 않도록, 32~45번 번호를 2개 이상 포함해 1인당 실수령액이 한쪽으로 쏠리는 것을 줄여요.'],
+      ['3연번 제외', '7·8·9처럼 세 번호가 연달아 붙은 조합은 넣지 않아요.'],
+      ['AC 7 이상', '6개 번호 사이의 간격이 얼마나 다양한지 보는 값(AC)이 7 이상인 조합만 골라요.']
+    ]);
+    addModalSection(body, '균형 필터', [
+      ['홀짝 균형', '홀수 2~4개로 맞춰 5:1, 6:0처럼 홀짝이 한쪽으로 치우친 조합을 빼요.'],
+      ['합계 100~175', '6개 번호의 합이 100~175 사이인 조합만 남겨 고저와 합계의 극단을 피해요.']
+    ]);
+    addModalSection(body, '고정수와 적용 조합 수', [
+      ['고정수', '최대 5개까지 고를 수 있고, 고른 번호는 지정한 조합에 반드시 들어가요.'],
+      ['적용 조합 수(1~5)', '세 풀(최다·최소·반반)의 5조합 중 앞에서부터 1~5번 조합에 고정수를 넣어요. 기본 5는 15조합 전체에 적용돼요.'],
+      ['반반 조합 규칙', '고정수가 상위·하위 풀에서 차지한 자리를 빼고 남은 자리를 3:3 비율에 맞춰 채워요.'],
+      ['필터와 충돌할 때', '고정수와 필터가 서로 맞지 않으면 그 조합만 일부 필터를 풀어 만들어요.']
+    ]);
+    body.appendChild(el('p', 'm-foot', '3연번 제외는 당첨금 분산 방지 필터에 포함돼요. 두 필터는 추천 조합 탭에서 각각 켜고 끌 수 있어요.'));
+  }
+
+  function buildWinnersModal(body) {
+    if (!roundsData.length) {
+      body.appendChild(el('p', 'm-intro', '역대 당첨자 데이터를 불러오지 못했어요.'));
+      return;
+    }
+    var latest = roundsData[0];
+    var maxWin = roundsData[0];
+    var maxPrize = null;
+    roundsData.forEach(function (x) {
+      if (x.w > maxWin.w) maxWin = x;
+      if (x.w > 0 && x.p > 0 && (!maxPrize || x.p > maxPrize.p)) maxPrize = x;
+    });
+
+    var summary = el('div', 'win-summary');
+    var chips = [
+      ['최신 ' + latest.r + '회 1등', latest.w > 0 ? latest.w + '명 · ' + formatWon(latest.p) : '당첨자 없음'],
+      ['역대 최다 1등 당첨자', maxWin.r + '회 · ' + maxWin.w + '명'],
+      ['역대 최고 1인당 당첨금', maxPrize ? maxPrize.r + '회 · ' + formatWon(maxPrize.p) : '-']
+    ];
+    chips.forEach(function (c) {
+      var chip = el('div', 'win-chip');
+      chip.appendChild(el('span', 'wc-k', c[0]));
+      chip.appendChild(el('span', 'wc-v', c[1]));
+      summary.appendChild(chip);
+    });
+    body.appendChild(summary);
+
+    var search = el('div', 'win-search');
+    search.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>';
+    var input = el('input', 'win-input');
+    input.id = 'winSearch';
+    input.type = 'text';
+    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('placeholder', '회차 검색 (예: 1255)');
+    input.setAttribute('aria-label', '회차 번호 검색');
+    search.appendChild(input);
+    body.appendChild(search);
+
+    var meta = el('p', 'win-meta');
+    meta.id = 'winMeta';
+    meta.setAttribute('role', 'status');
+    body.appendChild(meta);
+
+    var list = el('ol', 'win-list');
+    list.id = 'winList';
+    body.appendChild(list);
+
+    var more = el('button', 'btn soft win-more');
+    more.id = 'winMore';
+    more.type = 'button';
+    more.hidden = true;
+    body.appendChild(more);
+
+    var PAGE = 50;
+    var shown = PAGE;
+    var query = '';
+
+    function matches(x) {
+      if (!query.trim()) return true;
+      var q = query.replace(/[^0-9]/g, '');
+      if (!q) return false;
+      return String(x.r).indexOf(q) !== -1;
+    }
+
+    function renderList(reset) {
+      if (reset) shown = PAGE;
+      var arr = roundsData.filter(matches);
+      var slice = arr.slice(0, shown);
+      var html = [];
+      for (var i = 0; i < slice.length; i++) html.push(winRowHtml(slice[i]));
+      list.innerHTML = html.join('');
+      if (!arr.length) {
+        var minRound = roundsData[roundsData.length - 1].r;
+        list.innerHTML = '<li class="win-empty">해당 회차가 없어요.<br>1~' + minRound + ' 사이의 회차 번호를 넣어 보세요.</li>';
+        meta.textContent = query.trim() ? '검색 결과 없음' : '';
+      } else if (query.trim()) {
+        meta.textContent = "'" + query.trim() + "' 검색 결과 " + arr.length.toLocaleString('ko-KR') + '회차 · 최신순';
+      } else {
+        meta.textContent = '전체 ' + roundsData.length.toLocaleString('ko-KR') + '회차 · 최신순';
+      }
+      if (arr.length > shown) {
+        more.hidden = false;
+        more.textContent = '더 보기 (' + (arr.length - shown).toLocaleString('ko-KR') + '회 남음)';
+      } else {
+        more.hidden = true;
+      }
+    }
+
+    input.addEventListener('input', function () {
+      query = input.value;
+      renderList(true);
+    });
+    more.addEventListener('click', function () {
+      shown += PAGE;
+      renderList(false);
+    });
+    renderList(true);
+  }
+
+  function buildAboutModal(body) {
+    body.appendChild(el('blockquote', 'm-quote',
+      '매주 로또 번호를 고르는 귀찮음과 막막함을 직접 겪으면서, 과거에 로또 번호와 통계를 공부하고 계산해 보던 경험을 바탕으로 누구나 편하게 나만의 기준을 적용해 참고할 수 있도록 만든 앱입니다.'));
+    var sec = el('section', 'm-sec');
+    sec.appendChild(el('h3', null, '참고용 도구예요'));
+    sec.appendChild(el('p', 'm-text',
+      '이 앱은 지난 당첨 결과를 정리해 보여 주는 참고용 도구이며, 당첨을 보장하지 않아요. 로또는 무작위 추첨이라 어떤 통계나 기준도 미래의 당첨 번호를 예측하지 못해요.'));
+    body.appendChild(sec);
+
+    var fb = el('section', 'm-sec');
+    fb.appendChild(el('h3', null, '피드백 보내기'));
+    fb.appendChild(el('p', 'm-text', '불편한 점이나 바라는 기능이 있으면 메일로 알려 주세요.'));
+    var fbActions = el('div', 'feedback-actions');
+    var fbMail = el('a', 'btn key', '메일 앱으로 보내기');
+    fbMail.href = FEEDBACK_MAILTO;
+    fbMail.addEventListener('click', onFeedbackMailClick);
+    fbActions.appendChild(fbMail);
+    var fbCopy = el('button', 'btn soft', '이메일 주소 복사');
+    fbCopy.type = 'button';
+    fbCopy.addEventListener('click', copyFeedbackEmail);
+    fbActions.appendChild(fbCopy);
+    fb.appendChild(fbActions);
+    fb.appendChild(el('p', 'm-foot feedback-mail', FEEDBACK_EMAIL));
+    body.appendChild(fb);
+  }
+
+  /* ---------- 피드백 보내기 ---------- */
+  var FEEDBACK_EMAIL = 'easyhoo0825@gmail.com';
+  var FEEDBACK_MAILTO = 'mailto:easyhoo0825@gmail.com?subject=%5B%EB%A1%9C%EB%98%90%20%EB%B2%88%ED%98%B8%20%EC%B6%94%EC%B2%9C%EA%B8%B0%5D%20%ED%94%BC%EB%93%9C%EB%B0%B1';
+  function copyFeedbackEmail() {
+    // 이 화면에서는 브라우저 클립보드 API 가 동작하지 않아 예전 방식(execCommand)으로 시도하고,
+    // 실패하면 화면의 주소 글을 길게 눌러(전체 선택) 복사하도록 안내한다.
+    var ok = legacyCopy(FEEDBACK_EMAIL);
+    showToast(ok ? '이메일 주소를 복사했어요' : '이메일 주소를 길게 눌러 복사하세요');
+  }
+  function onFeedbackMailClick(e) {
+    if (IS_PICKLE) {
+      e.preventDefault();
+      showToast('Pickle에서는 메일 앱이 열리지 않아요. 주소를 복사해 보내 주세요');
+    }
+  }
+
+  var UA = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  var IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var IS_ANDROID = /Android/.test(UA);
+  var IS_PICKLE = /Pickle/i.test(UA);
+  var IS_STANDALONE = false;
+  try {
+    IS_STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  } catch (e) {}
+
+  function buildHomeAddModal(body) {
+    body.appendChild(el('p', 'm-intro',
+      IS_STANDALONE
+        ? '이미 홈 화면에서 열고 있어요. 다른 기기에서도 아래 방법으로 추가할 수 있어요.'
+        : '기기에 맞는 방법으로 추가해 보세요.'));
+
+    var platforms = [
+      {
+        key: 'ios',
+        title: 'iPhone (Safari)',
+        current: !IS_PICKLE && IS_IOS,
+        steps: [
+          '하단 가운데의 공유 버튼을 눌러요.',
+          "'홈 화면에 추가'를 찾아 눌러요.",
+          "오른쪽 위 '추가'를 누르면 끝나요."
+        ]
+      },
+      {
+        key: 'android',
+        title: 'Android (Chrome)',
+        current: !IS_PICKLE && IS_ANDROID,
+        steps: [
+          '오른쪽 위 ⋮ 메뉴를 눌러요.',
+          "'홈 화면에 추가' 또는 '앱 설치'를 눌러요.",
+          "'설치'를 누르면 끝나요."
+        ]
+      },
+      {
+        key: 'pickle',
+        title: 'Pickle 앱에서',
+        current: IS_PICKLE,
+        text: "Pickle 앱 안에서 연 미니앱은 휴대폰 홈 화면에 바로 추가할 수 없어요. 대신 미니앱 화면 위쪽 ⋯ 메뉴에서 '탭에 추가'를 켜 두면 Pickle 하단 탭에서 한 번에 열 수 있어요. 홈 화면 아이콘으로 쓰려면 공유 링크를 Safari나 Chrome에서 연 뒤 위 방법으로 추가해 주세요."
+      }
+    ];
+    platforms.sort(function (a, b) { return (b.current ? 1 : 0) - (a.current ? 1 : 0); });
+
+    platforms.forEach(function (p) {
+      var sec = el('section', 'm-sec');
+      sec.setAttribute('data-platform', p.key);
+      var h3 = el('h3');
+      h3.appendChild(document.createTextNode(p.title));
+      if (p.current) h3.appendChild(el('span', 'm-tag', '지금 환경'));
+      sec.appendChild(h3);
+      if (p.steps) {
+        var ol = el('ol', 'm-steps');
+        p.steps.forEach(function (step) { ol.appendChild(el('li', null, step)); });
+        sec.appendChild(ol);
+      } else {
+        sec.appendChild(el('p', 'm-text', p.text));
+      }
+      body.appendChild(sec);
+    });
+
+    body.appendChild(el('p', 'm-foot', '이미 홈 화면에 추가했다면 아이콘을 누르면 바로 열려요.'));
+
+    var ok = el('button', 'btn key m-ok', '확인');
+    ok.type = 'button';
+    ok.addEventListener('click', closeModal);
+    body.appendChild(ok);
+  }
+
+  var homeAddBtnEl = document.getElementById('homeAddBtn');
+  var menuGuideEl = document.getElementById('menuGuide');
+  var menuWinnersEl = document.getElementById('menuWinners');
+  var menuAboutEl = document.getElementById('menuAbout');
+  homeAddBtnEl.addEventListener('click', function () { openModal('homeadd', homeAddBtnEl); });
+  menuGuideEl.addEventListener('click', function () { openModal('guide', menuGuideEl); });
+  menuWinnersEl.addEventListener('click', function () { openModal('winners', menuWinnersEl); });
+  menuAboutEl.addEventListener('click', function () { openModal('about', menuAboutEl); });
+  var feedbackCopyEl = document.getElementById('feedbackCopy');
+  if (feedbackCopyEl) feedbackCopyEl.addEventListener('click', copyFeedbackEmail);
+  var feedbackMailEl = document.getElementById('feedbackMail');
+  if (feedbackMailEl) feedbackMailEl.addEventListener('click', onFeedbackMailClick);
 
   /* ---------- 초기화 ---------- */
   renderHeader();

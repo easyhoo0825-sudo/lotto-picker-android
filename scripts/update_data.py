@@ -2,8 +2,9 @@
 """로또 번호 추천기 — 주간 당첨 통계 갱신 스크립트 (android-lotto-app 전용).
 
 동행복권 공식 당첨 결과 API에서 전체 회차를 받아
-1~45번 통계를 계산하고 www/data.js 를 다시 쓴다.
-(기존 mini-apps/lotto-picker/update_data.py 와 같은 계산식이며,
+1~45번 통계와 회차별 1등 당첨자 명수·1인당 당첨금(rounds)을 정리하고
+www/data.js 를 다시 쓴다.
+(mini-apps/lotto-picker/update_data.py 와 같은 수집·계산 로직이며,
  이 저장소에서는 www/data.js 하나만 갱신하도록 독립 실행 가능하게 정리했다.)
 
 사용법:
@@ -68,7 +69,16 @@ def atomic_write(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+def to_int(value) -> int:
+    """API 값이 문자열·None 이어도 안전하게 정수로 바꾼다."""
+    try:
+        return int(str(value).strip()) if value is not None else 0
+    except (TypeError, ValueError):
+        return 0
+
+
 def load_rounds_from_bytes(raw: bytes) -> list[dict]:
+    """공식 API JSON 바이트를 읽어 회차 오름차순의 정리된 레코드 목록을 돌려준다."""
     payload = json.loads(raw.decode("utf-8-sig"))
     records = payload["data"]["list"]
     if not isinstance(records, list) or not records:
@@ -90,7 +100,15 @@ def load_rounds_from_bytes(raw: bytes) -> list[dict]:
             continue
         ymd = str(rec.get("ltRflYmd") or "").strip()
         date = f"{ymd[0:4]}-{ymd[4:6]}-{ymd[6:8]}" if len(ymd) == 8 and ymd.isdigit() else ymd
-        rounds[epsd] = {"round": epsd, "date": date, "numbers": sorted(mains), "bonus": bonus}
+        rounds[epsd] = {
+            "round": epsd,
+            "date": date,
+            "numbers": sorted(mains),
+            "bonus": bonus,
+            # 공식 API 의 1등 당첨자 명수(rnk1WnNope) 와 1인당 1등 당첨금(rnk1WnAmt, 원)
+            "winners": to_int(rec.get("rnk1WnNope")),
+            "prize": to_int(rec.get("rnk1WnAmt")),
+        }
     if not rounds:
         raise RuntimeError("회차 데이터를 찾지 못했습니다")
     return [rounds[r] for r in sorted(rounds)]
@@ -153,11 +171,33 @@ def write_csv(stats: dict, csv_path: Path) -> None:
     os.replace(tmp, csv_path)
 
 
-def write_data_js(stats: dict, path: Path) -> None:
-    body = json.dumps(stats, ensure_ascii=False, indent=2)
+def write_data_js(stats: dict, rounds: list[dict], path: Path) -> None:
+    # rounds 는 최신 회차 우선, 컴팩트한 짧은 키로 저장한다.
+    #   r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), n=당첨번호 6개, b=보너스
+    rounds_out = [
+        {
+            "r": r["round"],
+            "d": r["date"],
+            "w": r.get("winners", 0),
+            "p": r.get("prize", 0),
+            "n": r["numbers"],
+            "b": r["bonus"],
+        }
+        for r in reversed(rounds)
+    ]
+    payload = {
+        "latestRound": stats["latestRound"],
+        "latestDate": stats["latestDate"],
+        "latestNumbers": stats["latestNumbers"],
+        "latestBonus": stats["latestBonus"],
+        "stats": stats["stats"],
+        "rounds": rounds_out,
+    }
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     js = (
         "// 자동 생성 파일: android-lotto-app/scripts/update_data.py\n"
         "// 매주 새 회차가 나오면 이 스크립트를 --fetch 로 실행해 갱신하세요.\n"
+        "// rounds(최신 회차 우선): r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), n=당첨번호, b=보너스\n"
         f"window.LOTTO_DATA = {body};\n"
     )
     atomic_write(path, js.encode("utf-8"))
@@ -186,14 +226,16 @@ def main() -> int:
         return 1
 
     stats = compute_stats(rounds)
-    write_data_js(stats, args.out)
+    write_data_js(stats, rounds, args.out)
     if args.csv is not None:
         write_csv(stats, args.csv)
 
+    latest = rounds[-1]
     now = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
     print(f"[완료] 기준 회차: {stats['latestRound']}회 ({stats['latestDate']})")
     print(f"[완료] 최신 당첨번호: {', '.join(map(str, stats['latestNumbers']))} + 보너스 {stats['latestBonus']}")
-    print(f"[완료] 생성: {args.out} (1~45번 {len(stats['stats'])}개)")
+    print(f"[완료] 생성: {args.out} (1~45번 {len(stats['stats'])}개, 역대 당첨자 {len(rounds)}회차)")
+    print(f"[완료] 최신 1등: {latest.get('winners', 0)}명 · 1인당 {latest.get('prize', 0):,}원")
     print(f"[완료] 실행 시각: {now}")
     return 0
 
