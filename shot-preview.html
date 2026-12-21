@@ -10,5 +10,17 @@
 </head>
 <body>
 <iframe id="app" src="www/index.html" title="app"></iframe>
+<script>
+  var f = document.getElementById('app');
+  f.addEventListener('load', function () {
+    try {
+      var d = f.contentDocument;
+      var s = d.createElement('style');
+      s.textContent = 'html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}' +
+                      '.home-add{display:none!important}';
+      d.head.appendChild(s);
+    } catch (e) {}
+  });
+</script>
 </body>
 </html>
