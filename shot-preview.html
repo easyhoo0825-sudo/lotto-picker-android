@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <title>shot</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #E5E7EB; }
+  html, body { margin: 0; padding: 0; background: #E5E7EB; overflow: hidden; }
   iframe { display: block; border: 0; width: 486px; height: 864px; background: #fff; }
 </style>
 </head>
 <body>
-<iframe id="app" src="www/index.html" title="app"></iframe>
+<iframe id="app" src="www/index.html" title="app" onload="hideScroll(this)"></iframe>
 <script>
-  var f = document.getElementById('app');
-  f.addEventListener('load', function () {
-    try {
-      var d = f.contentDocument;
-      var s = d.createElement('style');
-      s.textContent = 'html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}' +
-                      '.home-add{display:none!important}';
-      d.head.appendChild(s);
-    } catch (e) {}
-  });
+function hideScroll(f) {
+  try {
+    var d = f.contentDocument;
+    var s = d.createElement('style');
+    s.textContent = 'html{scrollbar-width:none!important}html::-webkit-scrollbar{width:0!important;display:none!important}.home-add{display:none!important}';
+    d.head.appendChild(s);
+    setTimeout(function(){ hideScroll(f); }, 300);
+  } catch (e) {}
+}
 </script>
 </body>
 </html>
