@@ -46,6 +46,17 @@ def main() -> int:
     check("http://" not in html.replace("http://www.w3.org", "") and "https://" not in html,
           "www/index.html: 외부 네트워크 URL 없음", "www/index.html: 외부 URL 존재")
 
+    # ---- 1.0.1: 인트로 · 상단 안전영역 · 브랜드 -------------------------
+    check('viewport-fit=cover' in html, "www/index.html: viewport-fit=cover", "www/index.html: viewport-fit=cover 누락")
+    check("--safe-area-inset-top" in html and "var(--safe-top)" in html,
+          "www/index.html: 상단 safe-area 패딩(--safe-top)", "www/index.html: 상단 safe-area 패딩 누락")
+    check('class="status-backdrop"' in html and "is-native-app" in html,
+          "www/index.html: 상태 표시줄 배경(.status-backdrop)", "www/index.html: 상태 표시줄 배경 누락")
+    check('id="intro"' in html and "intro-title" in html and "Seven Orbit" in html,
+          "www/index.html: 인트로 스플래시 + Seven Orbit 브랜드", "www/index.html: 인트로/브랜드 누락")
+    check("data:image/webp;base64," in html, "www/index.html: 골드 스피어 로고 인라인 포함", "www/index.html: 골드 스피어 로고 누락")
+    check("<title>Seven Orbit - 로또 번호</title>" in html, "www/index.html: title Seven Orbit - 로또 번호", "www/index.html: title 불일치")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -63,7 +74,7 @@ def main() -> int:
     # ---- capacitor.config.json / package.json ---------------------------
     cap = json.loads((ROOT / "capacitor.config.json").read_text(encoding="utf-8"))
     check(cap.get("appId") == "com.junipapa.lottopicker", "capacitor.config.json: appId", "capacitor.config.json: appId 불일치")
-    check(cap.get("appName") == "로또 번호 추천기", "capacitor.config.json: appName", "capacitor.config.json: appName 불일치")
+    check(cap.get("appName") == "Seven Orbit", "capacitor.config.json: appName", "capacitor.config.json: appName 불일치")
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
@@ -139,6 +150,16 @@ def main() -> int:
         check(len(app_name) <= 30, f"앱 이름 '{app_name}' {len(app_name)}자 (≤30)", f"앱 이름 초과: {len(app_name)}자")
     else:
         errors.append("store_listing.md: 앱 이름을 찾지 못함")
+
+    # ---- Android 네이티브 (edge-to-edge 인셋) ----------------------------
+    main_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "junipapa" / "lottopicker" / "MainActivity.java").read_text(encoding="utf-8")
+    check("setDecorFitsSystemWindows(window, false)" in main_java and "setAppearanceLightStatusBars(false)" in main_java,
+          "MainActivity.java: edge-to-edge + 밝은 상태 표시줄 아이콘", "MainActivity.java: 인셋/아이콘 설정 누락")
+    check(cap.get("plugins", {}).get("SystemBars", {}).get("style") == "DARK",
+          "capacitor.config.json: SystemBars DARK", "capacitor.config.json: SystemBars 설정 누락")
+    strings = (ROOT / "android" / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    check('<string name="app_name">Seven Orbit</string>' in strings, "strings.xml: app_name Seven Orbit", "strings.xml: app_name 불일치")
+    check((ROOT / "store" / "icon_512_v1_backup.png").is_file(), "store/icon_512_v1_backup.png 백업 존재", "store/icon_512_v1_backup.png 누락")
 
     # ---- 결과 ------------------------------------------------------------
     for line in oks:

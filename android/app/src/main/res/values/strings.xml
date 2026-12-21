@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">로또 번호 추천기</string>
-    <string name="title_activity_main">로또 번호 추천기</string>
+    <string name="app_name">Seven Orbit</string>
+    <string name="title_activity_main">Seven Orbit</string>
     <string name="package_name">com.junipapa.lottopicker</string>
     <string name="custom_url_scheme">com.junipapa.lottopicker</string>
 </resources>

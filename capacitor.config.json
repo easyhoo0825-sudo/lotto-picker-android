@@ -1,12 +1,20 @@
 {
   "appId": "com.junipapa.lottopicker",
-  "appName": "로또 번호 추천기",
+  "appName": "Seven Orbit",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#F6F7F9"
+    "backgroundColor": "#0f1115"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": false
+    }
   }
 }

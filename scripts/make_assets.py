@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
-"""로또 번호 추천기 브랜드 에셋 생성 스크립트.
+"""Seven Orbit - 로또 번호 브랜드 에셋 생성 스크립트 (골드 궤도 스피어).
 
+원본 로고: store/logo_gold_1024.png (1024×1024)
 생성 파일
-  * store/icon_512.png                  (512×512, Google Play 앱 아이콘)
-  * store/feature_graphic_1024x500.png  (1024×500, Google Play 그래픽 이미지)
-  * store/icon_1024_master.png          (1024×1024 원본)
-  * www/assets/hero-bg.jpg              (앱 상단 히어로 배경)
-  * android/app/src/main/res/mipmap-*/ic_launcher*.png  (런처 아이콘)
-  * android/app/src/main/res/drawable-*/splash.png      (스플래시)
+  * store/icon_512.png / store/icon_1024_master.png   (스토어 앱 아이콘)
+  * store/feature_graphic_1024x500.png                (피처 그래픽)
+  * www/assets/hero-bg.jpg                            (앱 상단 히어로 배경 - 남색)
+  * android/app/src/main/res/mipmap-*/ic_launcher*.png (런처 아이콘 3종 × 5밀도)
+  * android/app/src/main/res/drawable*/splash.png      (스플래시: 골드 스피어 + Seven Orbit)
+
+1.0.0 제출본(4색 볼 아이콘)은 store/*_v1_backup.png 로 보존되어 있다.
+인트로/헤더에 인라인으로 넣는 WebP data URI 는 index.html 안에 들어 있으므로
+로고를 바꾸면 index.html 의 data:image/webp;base64 값도 함께 바꿔야 한다.
 
 필요 패키지: Pillow, numpy
 사용법: python3 scripts/make_assets.py
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
+LOGO = ROOT / "store" / "logo_gold_1024.png"
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
@@ -30,15 +34,8 @@ FONT_CANDIDATES = [
 ]
 FONT_PATH = next((p for p in FONT_CANDIDATES if Path(p).exists()), None)
 
-# 동행복권 공식 공 색상 계열 (1~10 노랑 / 11~20 파랑 / 21~30 빨강 / 41~45 초록)
-COLORS = {
-    "yellow": (251, 196, 0),
-    "blue": (105, 200, 242),
-    "red": (255, 114, 114),
-    "green": (176, 216, 64),
-    "gray": (156, 163, 175),
-    "navy": (20, 24, 31),
-}
+BG = (15, 17, 21)  # #0F1115
+GOLD_STOPS = [(0.0, (246, 226, 179)), (0.52, (217, 173, 82)), (1.0, (182, 138, 53))]
 
 
 def find_font() -> str:
@@ -47,219 +44,162 @@ def find_font() -> str:
     return FONT_PATH
 
 
-def make_ball(diameter: int, color: tuple[int, int, int], number: int | None = None,
-              font_path: str | None = None, label: str | None = None) -> Image.Image:
-    """광택 있는 로또 공 한 개를 RGBA 이미지로 그린다."""
-    S = 4
-    size = int(diameter * S)
-    R = size / 2.0
+def crop_square(im: Image.Image, cx: float, cy: float, size: int) -> Image.Image:
+    left = int(round(cx - size / 2))
+    top = int(round(cy - size / 2))
+    return im.crop((left, top, left + size, top + size))
+
+
+def feathered_circle(im: Image.Image, size: int, solid: float = 0.80) -> Image.Image:
+    """정사각 이미지를 원형으로 부드럽게 오려낸 RGBA."""
+    img = im.resize((size, size), Image.LANCZOS).convert("RGBA")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    nx = (xx - size / 2 + 0.5) / R
-    ny = (yy - size / 2 + 0.5) / R
-    rho2 = nx * nx + ny * ny
-    rho = np.sqrt(rho2)
-    nz = np.sqrt(np.clip(1.0 - rho2, 0.0, 1.0))
-
-    L = np.array([-0.35, -0.45, 0.82], dtype=np.float32)
-    L /= np.linalg.norm(L)
-    diff = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0.0, 1.0)
-
-    base = np.array(color, dtype=np.float32) / 255.0
-    rgb = base[None, None, :] * (0.58 + 0.50 * diff)[..., None]
-
-    # 아래쪽 은은한 반사광
-    rim = np.exp(-(((nx - 0.50) ** 2 + (ny - 0.60) ** 2) / 0.32)) * 0.20
-    rgb = rgb + rim[..., None] * (1.0 - base[None, None, :])
-
-    # 하이라이트
-    spec = np.exp(-(((nx + 0.36) ** 2 + (ny + 0.42) ** 2) / 0.050)) * 0.32
-    spec2 = np.exp(-(((nx + 0.28) ** 2 + (ny + 0.33) ** 2) / 0.012)) * 0.55
-    rgb = np.clip(rgb + (spec + spec2)[..., None], 0.0, 1.0)
-
-    # 테두리 안티앨리어싱
-    alpha = (np.clip((1.0 - rho) * R, 0.0, 1.0) * 255.0).astype(np.uint8)
-    arr = np.dstack([(rgb * 255.0).astype(np.uint8), alpha])
-    img = Image.fromarray(arr, "RGBA")
-
-    text = label if label is not None else (str(number) if number is not None else None)
-    if text:
-        draw = ImageDraw.Draw(img)
-        font = ImageFont.truetype(font_path, int(size * (0.48 if len(text) < 3 else 0.40)))
-        stroke = max(1, int(size * 0.014))
-        draw.text((size / 2, size / 2 + size * 0.015), text, font=font,
-                  fill=(17, 18, 20, 255), anchor="mm",
-                  stroke_width=stroke, stroke_fill=(17, 18, 20, 255))
-    return img.resize((int(diameter), int(diameter)), Image.LANCZOS)
+    nx = (xx - (size - 1) / 2) / (size / 2)
+    ny = (yy - (size - 1) / 2) / (size / 2)
+    r = np.sqrt(nx * nx + ny * ny)
+    t = np.clip((r - solid) / (1.0 - solid), 0.0, 1.0)
+    alpha = (1.0 - t * t * (3.0 - 2.0 * t)) * 255.0
+    arr = np.asarray(img).copy()
+    arr[..., 3] = np.minimum(arr[..., 3], alpha.astype(np.uint8))
+    return Image.fromarray(arr, "RGBA")
 
 
-def make_background(w: int, h: int) -> Image.Image:
-    """짙은 남색 대각선 그라데이션 + 은은한 글로우/패턴 배경."""
+def radial_bg(w: int, h: int, glow_cx: float, glow_cy: float, glow_r: float,
+              glow_color=(196, 150, 62), glow_alpha: float = 0.22) -> Image.Image:
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    tx = xx / max(w - 1, 1)
-    ty = yy / max(h - 1, 1)
-    t = np.clip(0.28 * tx + 0.72 * ty, 0.0, 1.0)
-    c0 = np.array([13, 20, 36], dtype=np.float32)
-    c1 = np.array([30, 49, 99], dtype=np.float32)
-    rgb = c0[None, None, :] + (c1 - c0)[None, None, :] * t[..., None]
-
-    # 우상단 글로우
-    gx, gy = 0.84 * w, 0.08 * h
-    d2 = ((xx - gx) ** 2 + (yy - gy) ** 2) / (0.62 * max(w, h)) ** 2
-    rgb += np.exp(-d2 * 2.0)[..., None] * np.array([44, 78, 160], dtype=np.float32) * 0.60
-
-    # 좌하단 은은한 청록 글로우
-    d2b = ((xx - 0.05 * w) ** 2 + (yy - 0.95 * h) ** 2) / (0.55 * max(w, h)) ** 2
-    rgb += np.exp(-d2b * 2.4)[..., None] * np.array([30, 64, 120], dtype=np.float32) * 0.35
-
-    # 사선 스트라이프 패턴
-    stripe = (np.sin((xx * 0.86 + yy * 0.62) / 30.0) * 0.5 + 0.5) ** 9
-    rgb += stripe[..., None] * np.array([34, 58, 118], dtype=np.float32) * 0.16
-
-    # 비네트
-    vx = (xx / max(w - 1, 1) - 0.5) * 2.0
-    vy = (yy / max(h - 1, 1) - 0.5) * 2.0
-    vig = np.clip(1.0 - 0.28 * np.sqrt(vx * vx + vy * vy), 0.0, 1.0)
-    rgb *= vig[..., None]
-
+    rgb = np.zeros((h, w, 3), dtype=np.float32)
+    rgb[..., 0], rgb[..., 1], rgb[..., 2] = BG
+    d2 = ((xx - glow_cx) ** 2 + (yy - glow_cy) ** 2) / (glow_r ** 2)
+    g = np.exp(-d2 * 1.8) * glow_alpha
+    for i in range(3):
+        rgb[..., i] = rgb[..., i] * (1 - g) + glow_color[i] * g
+    vx = (xx / max(w - 1, 1) - 0.5) * 2
+    vy = (yy / max(h - 1, 1) - 0.5) * 2
+    rgb *= np.clip(1.0 - 0.16 * np.sqrt(vx * vx + vy * vy), 0.0, 1.0)[..., None]
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 
-def ball_layout(scale: float = 1.0, cx: float = 512.0, cy: float = 512.0):
-    """1024 기준 공 배치: (cx, cy, 지름, 색, 숫자)."""
-    items = [
-        (258, 262, 196, "green", 44),
-        (742, 318, 268, "blue", 18),
-        (704, 726, 300, "red", 27),
-        (404, 548, 470, "yellow", 7),
-    ]
-    out = []
-    for x, y, d, cname, num in items:
-        out.append((cx + (x - 512) * scale, cy + (y - 512) * scale, d * scale, cname, num))
-    return out
+def gold_gradient(size: tuple[int, int]) -> Image.Image:
+    w, h = size
+    t = np.linspace(0, 1, max(h, 1))
+    stops = np.array([s[1] for s in GOLD_STOPS], dtype=np.float32)
+    pos = np.array([s[0] for s in GOLD_STOPS], dtype=np.float32)
+    col = np.stack([np.interp(t, pos, stops[:, c]) for c in range(3)], axis=1).astype(np.uint8)
+    return Image.fromarray(np.repeat(col[:, None, :], w, axis=1), "RGB")
 
 
-def compose_icon(size: int = 1024, foreground: bool = False, font_path: str | None = None) -> Image.Image:
-    W = size
-    if foreground:
-        img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-        # 적응형 아이콘 안전 영역(가운데 66/108) 안에 들어오도록 축소
-        scale = 0.60
-    else:
-        img = make_background(W, W).convert("RGBA")
-        scale = 0.90
-    k = W / 1024.0
-    for x, y, d, cname, num in ball_layout(scale=scale):
-        diameter = max(2, int(round(d * k)))
-        ball = make_ball(diameter, COLORS[cname], num, font_path)
-        px = int(round(x * k - diameter / 2))
-        py = int(round(y * k - diameter / 2))
-        img.alpha_composite(ball, (px, py))
+def draw_gold_text(img: Image.Image, xy: tuple[float, float], text: str,
+                   font: ImageFont.FreeTypeFont, anchor: str = "la") -> Image.Image:
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).text(xy, text, font=font, fill=255, anchor=anchor)
+    bbox = mask.getbbox()
+    if not bbox:
+        return img
+    grad = gold_gradient((bbox[2] - bbox[0], bbox[3] - bbox[1]))
+    layer = Image.new("RGB", img.size, (0, 0, 0))
+    layer.paste(grad, (bbox[0], bbox[1]))
+    img.paste(layer, (0, 0), mask)
     return img
 
 
-def compose_feature() -> Image.Image:
-    W, H = 1024, 500
-    font_path = find_font()
-    img = make_background(W, H).convert("RGBA")
-
-    # 오른쪽 공 클러스터 (무대 뒤 은은한 원)
-    deco = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    dd = ImageDraw.Draw(deco)
-    dd.ellipse((566, 28, 1046, 508), fill=(90, 130, 230, 22))
-    img.alpha_composite(deco)
-
-    cluster = [
-        (630, 318, 130, "green", 44),
-        (838, 362, 122, "gray", 33),
-        (806, 132, 134, "blue", 18),
-        (920, 226, 138, "red", 27),
-    ]
-    for x, y, d, cname, num in cluster:
-        ball = make_ball(d, COLORS[cname], num, font_path)
-        img.alpha_composite(ball, (int(x - d / 2), int(y - d / 2)))
-    # 가운데 큰 노란 공
-    ball = make_ball(184, COLORS["yellow"], 7, font_path)
-    img.alpha_composite(ball, (int(720 - 92), int(252 - 92)))
-
-    draw = ImageDraw.Draw(img)
-    # 왼쪽 텍스트 블록
-    title_font = ImageFont.truetype(font_path, 72)
-    sub_font = ImageFont.truetype(font_path, 27)
-    small_font = ImageFont.truetype(font_path, 19)
-    x0 = 56
-    draw.text((x0, 138), "로또 번호 추천기", font=title_font, fill=(255, 255, 255, 255),
-              stroke_width=2, stroke_fill=(255, 255, 255, 255))
-    draw.text((x0, 238), "1~45번 당첨 통계로 뽑는 참고용 조합", font=sub_font, fill=(203, 213, 225, 255))
-    draw.text((x0, 278), "분산·균형 필터로 번호를 골라 드려요", font=sub_font, fill=(203, 213, 225, 255))
-    draw.text((x0, 348), "동행복권 공식 앱이 아닌 참고용 도구 · 당첨을 보장하지 않습니다", font=small_font,
-              fill=(148, 163, 184, 255))
-    return img.convert("RGB")
+def circle_mask(size: int) -> Image.Image:
+    big = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(big).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+    return big.resize((size, size), Image.LANCZOS)
 
 
-def compose_hero_bg() -> Image.Image:
-    return make_background(1080, 620)
-
-
-def make_splash(w: int, h: int, font_path: str) -> Image.Image:
-    img = Image.new("RGB", (w, h), (20, 24, 31))
-    logo_d = int(min(w, h) * 0.56)
-    # 투명 배경 위에 공만 그린 로고를 올려 사각형 경계가 보이지 않게 한다.
-    logo = compose_icon(1024, foreground=True, font_path=font_path).resize((logo_d, logo_d), Image.LANCZOS)
-    img.paste(logo, ((w - logo_d) // 2, int(h * 0.40) - logo_d // 2), logo)
-    draw = ImageDraw.Draw(img)
-    name_size = max(18, int(min(w, h) * 0.055))
-    font = ImageFont.truetype(font_path, name_size)
-    draw.text((w / 2, int(h * 0.40) + int(logo_d * 0.33) + name_size), "로또 번호 추천기",
-              font=font, fill=(244, 245, 247), anchor="mm",
-              stroke_width=max(1, name_size // 40), stroke_fill=(244, 245, 247))
-    return img
+def make_hero_bg(w: int = 1080, h: int = 620) -> Image.Image:
+    """상단 히어로 배경: 짙은 남색 대각선 그라데이션."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = np.clip(0.28 * (xx / (w - 1)) + 0.72 * (yy / (h - 1)), 0.0, 1.0)
+    c0 = np.array([13, 20, 36], dtype=np.float32)
+    c1 = np.array([30, 49, 99], dtype=np.float32)
+    rgb = c0 + (c1 - c0) * t[..., None]
+    d2 = ((xx - 0.84 * w) ** 2 + (yy - 0.08 * h) ** 2) / (0.62 * max(w, h)) ** 2
+    rgb += np.exp(-d2 * 2.0)[..., None] * np.array([44, 78, 160], dtype=np.float32) * 0.60
+    d2b = ((xx - 0.05 * w) ** 2 + (yy - 0.95 * h) ** 2) / (0.55 * max(w, h)) ** 2
+    rgb += np.exp(-d2b * 2.4)[..., None] * np.array([30, 64, 120], dtype=np.float32) * 0.35
+    stripe = (np.sin((xx * 0.86 + yy * 0.62) / 30.0) * 0.5 + 0.5) ** 9
+    rgb += stripe[..., None] * np.array([34, 58, 118], dtype=np.float32) * 0.16
+    vx = (xx / (w - 1) - 0.5) * 2
+    vy = (yy / (h - 1) - 0.5) * 2
+    rgb *= np.clip(1.0 - 0.28 * np.sqrt(vx * vx + vy * vy), 0.0, 1.0)[..., None]
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 
 def main() -> int:
+    if not LOGO.is_file():
+        raise SystemExit(f"원본 로고가 없습니다: {LOGO}")
     font_path = find_font()
+    src = Image.open(LOGO).convert("RGB")
     store = ROOT / "store"
-    store.mkdir(parents=True, exist_ok=True)
+    res = ROOT / "android" / "app" / "src" / "main" / "res"
     (ROOT / "www" / "assets").mkdir(parents=True, exist_ok=True)
 
-    master = compose_icon(1024, foreground=False, font_path=font_path).convert("RGB")
-    master.save(store / "icon_1024_master.png")
-    master.resize((512, 512), Image.LANCZOS).save(store / "icon_512.png")
+    # 스토어 아이콘
+    icon_crop = crop_square(src, 512, 508, 820)
+    icon_crop.resize((1024, 1024), Image.LANCZOS).convert("RGB").save(store / "icon_1024_master.png", optimize=True)
+    icon_crop.resize((512, 512), Image.LANCZOS).convert("RGB").save(store / "icon_512.png", optimize=True)
     print("icon_512.png / icon_1024_master.png 생성")
 
-    feature = compose_feature()
-    feature.save(store / "feature_graphic_1024x500.png")
+    # 피처 그래픽 1024×500
+    fw, fh = 1024, 500
+    feat = radial_bg(fw, fh, 800, 250, 300, glow_alpha=0.30).convert("RGBA")
+    sphere_d = 430
+    sphere = feathered_circle(crop_square(src, 512, 508, 860), sphere_d, solid=0.78)
+    feat.alpha_composite(sphere, (800 - sphere_d // 2, 250 - sphere_d // 2))
+    feat_rgb = feat.convert("RGB")
+    feat_rgb = draw_gold_text(feat_rgb, (58, 118), "Seven Orbit", ImageFont.truetype(font_path, 82), anchor="la")
+    d = ImageDraw.Draw(feat_rgb)
+    d.text((62, 222), "로또 번호", font=ImageFont.truetype(font_path, 40), fill=(203, 182, 138))
+    d.line((62, 286, 262, 286), fill=(150, 120, 62), width=2)
+    d.text((62, 308), "1~45번 당첨 통계로 뽑는 참고용 조합", font=ImageFont.truetype(font_path, 24), fill=(182, 186, 196))
+    d.text((62, 346), "동행복권 공식 앱 아님 · 당첨을 보장하지 않습니다", font=ImageFont.truetype(font_path, 18), fill=(126, 132, 144))
+    feat_rgb.save(store / "feature_graphic_1024x500.png", optimize=True)
     print("feature_graphic_1024x500.png 생성")
 
-    hero = compose_hero_bg()
-    hero.save(ROOT / "www" / "assets" / "hero-bg.jpg", quality=88, optimize=True)
+    # 히어로 배경
+    make_hero_bg().save(ROOT / "www" / "assets" / "hero-bg.jpg", quality=88, optimize=True)
     print("www/assets/hero-bg.jpg 생성")
 
-    res = ROOT / "android" / "app" / "src" / "main" / "res"
     if res.exists():
         densities = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
-        icon_master = compose_icon(1024, foreground=False, font_path=font_path)
-        fg_master = compose_icon(1024, foreground=True, font_path=font_path)
-        round_master = icon_master.copy()
-        mask = Image.new("L", (1024, 1024), 0)
-        ImageDraw.Draw(mask).ellipse((0, 0, 1023, 1023), fill=255)
-        round_master.putalpha(mask)
-
+        mask = circle_mask(1024)
         for name, mult in densities.items():
-            d = res / f"mipmap-{name}"
-            d.mkdir(parents=True, exist_ok=True)
-            launcher = int(48 * mult)
-            icon_master.resize((launcher, launcher), Image.LANCZOS).convert("RGB").save(d / "ic_launcher.png")
-            round_master.resize((launcher, launcher), Image.LANCZOS).save(d / "ic_launcher_round.png")
-            fg = int(108 * mult)
-            fg_master.resize((fg, fg), Image.LANCZOS).save(d / "ic_launcher_foreground.png")
+            folder = res / f"mipmap-{name}"
+            folder.mkdir(parents=True, exist_ok=True)
+            launcher = int(round(48 * mult))
+            ic = icon_crop.resize((launcher, launcher), Image.LANCZOS).convert("RGB")
+            ic.save(folder / "ic_launcher.png", optimize=True)
+            rnd = ic.convert("RGBA")
+            rnd.putalpha(mask.resize((launcher, launcher), Image.LANCZOS))
+            rnd.save(folder / "ic_launcher_round.png", optimize=True)
+            canvas = int(round(108 * mult))
+            fg = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+            img_d = max(2, int(round(canvas * 0.80)))
+            logo = feathered_circle(crop_square(src, 512, 508, 860), img_d, solid=0.80)
+            off = (canvas - img_d) // 2
+            fg.alpha_composite(logo, (off, off))
+            fg.save(folder / "ic_launcher_foreground.png", optimize=True)
+        print(f"Android 런처 아이콘 {len(densities)}개 밀도 갱신")
 
-        splash_jobs = []
-        for p in res.glob("drawable*/splash.png"):
-            with Image.open(p) as im:
-                splash_jobs.append((p, im.size))
-        for p, (w, h) in splash_jobs:
-            make_splash(w, h, font_path).save(p, optimize=True)
-        print(f"Android 아이콘 {len(densities)}개 밀도, 스플래시 {len(splash_jobs)}장 갱신")
+        for p in sorted(res.glob("drawable*/splash.png")):
+            w, h = Image.open(p).size
+            img = radial_bg(w, h, w / 2, h * 0.42, min(w, h) * 0.52, glow_alpha=0.26).convert("RGBA")
+            logo_d = int(min(w, h) * 0.46)
+            logo = feathered_circle(crop_square(src, 512, 508, 860), logo_d, solid=0.78)
+            top = int(h * 0.41) - logo_d // 2
+            img.alpha_composite(logo, ((w - logo_d) // 2, top))
+            rgb = img.convert("RGB")
+            title_size = max(16, int(min(w, h) * 0.062))
+            sub_size = max(10, int(min(w, h) * 0.032))
+            ty = int(h * 0.41) + int(logo_d * 0.40)
+            rgb = draw_gold_text(rgb, (w / 2, ty), "Seven Orbit", ImageFont.truetype(font_path, title_size), anchor="mm")
+            ImageDraw.Draw(rgb).text((w / 2, ty + int(title_size * 1.05)), "로또 번호",
+                                     font=ImageFont.truetype(font_path, sub_size),
+                                     fill=(167, 151, 120), anchor="mm")
+            rgb.save(p, optimize=True)
+        print("Android 스플래시 갱신")
     else:
         print("android/ 폴더가 없어 런처 아이콘·스플래시는 건너뜀")
 
@@ -268,4 +208,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

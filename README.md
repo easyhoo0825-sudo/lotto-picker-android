@@ -1,11 +1,11 @@
-# 로또 번호 추천기 — Google Play Android 빌드 프로젝트
+# Seven Orbit - 로또 번호 — Google Play Android 빌드 프로젝트
 
 「로또 번호 추천기」 미니앱(`mini-apps/lotto-picker`)을 **Capacitor Android 프로젝트**로 감싸서
 GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테스트 설치용)를 클라우드 빌드하고,
 스토어 등록에 필요한 에셋을 함께 모아 둔 폴더입니다.
 
 - 패키지명: `com.junipapa.lottopicker`
-- 앱 이름: `로또 번호 추천기`
+- 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
 - 버전: `1.0.0` (versionCode `1`)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
@@ -41,7 +41,7 @@ android-lotto-app/
 │   ├── data.js                       # 1~1255회 기준 1~45번 통계 (주간 자동 갱신 대상)
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
-├── capacitor.config.json             # appId com.junipapa.lottopicker / appName 로또 번호 추천기 / webDir www
+├── capacitor.config.json             # appId com.junipapa.lottopicker / appName Seven Orbit / webDir www
 ├── android/                          # `npx cap add android` 로 생성한 네이티브 프로젝트 (커밋 대상)
 │   ├── variables.gradle              # minSdk 24 / compileSdk 36 / targetSdk 36
 │   └── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.0

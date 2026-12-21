@@ -1,6 +1,6 @@
 {
   "name": "lotto-picker-android",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "로또 번호 추천기 (주니파파) - Google Play 출시용 Capacitor Android 래퍼",
   "license": "UNLICENSED",
