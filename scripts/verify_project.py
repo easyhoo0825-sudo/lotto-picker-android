@@ -57,6 +57,20 @@ def main() -> int:
     check("data:image/webp;base64," in html, "www/index.html: 골드 스피어 로고 인라인 포함", "www/index.html: 골드 스피어 로고 누락")
     check("<title>Seven Orbit - 로또 번호</title>" in html, "www/index.html: title Seven Orbit - 로또 번호", "www/index.html: title 불일치")
 
+    # ---- 1.0.2: AC값 수정 · 모달 뒤로가기 처리 ---------------------------
+    check("return count - (set.length - 1);" in html,
+          "www/index.html: AC값 표준 공식(count - (n-1))", "www/index.html: AC값 공식 누락")
+    check("sevenOrbitModal" in html and "history.pushState" in html and "popstate" in html,
+          "www/index.html: 모달 히스토리(pushState/popstate)", "www/index.html: 모달 히스토리 처리 누락")
+    check("window.__sevenOrbitCloseModalIfOpen" in html,
+          "www/index.html: 네이티브 뒤로가기 헬퍼", "www/index.html: 네이티브 뒤로가기 헬퍼 누락")
+    assets_html = ROOT / "android" / "app" / "src" / "main" / "assets" / "public" / "index.html"
+    check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
+          "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
+    gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
+    check("versionCode 3" in gradle and 'versionName "1.0.2"' in gradle,
+          "build.gradle: versionCode 3 / versionName 1.0.2", "build.gradle: 버전 1.0.2 아님")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -78,6 +92,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    check(pkg.get("version") == "1.0.2", "package.json: version 1.0.2", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -151,10 +166,13 @@ def main() -> int:
     else:
         errors.append("store_listing.md: 앱 이름을 찾지 못함")
 
-    # ---- Android 네이티브 (edge-to-edge 인셋) ----------------------------
+    # ---- Android 네이티브 (edge-to-edge 인셋 + 뒤로가기) ------------------
     main_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "junipapa" / "lottopicker" / "MainActivity.java").read_text(encoding="utf-8")
     check("setDecorFitsSystemWindows(window, false)" in main_java and "setAppearanceLightStatusBars(false)" in main_java,
           "MainActivity.java: edge-to-edge + 밝은 상태 표시줄 아이콘", "MainActivity.java: 인셋/아이콘 설정 누락")
+    check("OnBackPressedCallback" in main_java and "getOnBackPressedDispatcher().addCallback" in main_java
+          and "__sevenOrbitCloseModalIfOpen" in main_java,
+          "MainActivity.java: 뒤로가기 콜백(모달만 닫기)", "MainActivity.java: 뒤로가기 콜백 누락")
     check(cap.get("plugins", {}).get("SystemBars", {}).get("style") == "DARK",
           "capacitor.config.json: SystemBars DARK", "capacitor.config.json: SystemBars 설정 누락")
     strings = (ROOT / "android" / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(encoding="utf-8")

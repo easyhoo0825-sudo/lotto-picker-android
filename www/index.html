@@ -1960,7 +1960,8 @@
         if (!diffs[d]) { diffs[d] = true; count++; }
       }
     }
-    return count;
+    /* 표준 AC값 = 서로 다른 차이값 개수 − (번호 개수 − 1). 6개 번호면 0~10 범위. */
+    return count - (set.length - 1);
   }
 
   /* 규칙 목록. 뒤에서부터 하나씩 완화하는 폴백에 쓴다. */
@@ -2909,6 +2910,10 @@
     homeadd: { title: '홈 화면에 추가', build: buildHomeAddModal }
   };
 
+  /* 모달이 열려 있는 동안 히스토리 엔트리를 하나 쌓아 두어, 뒤로가기(버튼/제스처)로
+     앱이 꺼지거나 페이지를 벗어나지 않고 모달만 닫히게 한다. */
+  var modalHistoryEntry = false;
+
   function openModal(key, opener) {
     var cfg = MODALS[key];
     if (!cfg) return;
@@ -2920,16 +2925,46 @@
     modalLayer.hidden = false;
     document.body.classList.add('modal-open');
     modalClose.focus();
+    if (!modalHistoryEntry) {
+      try {
+        history.pushState({ sevenOrbitModal: key }, '');
+        modalHistoryEntry = true;
+      } catch (e) {}
+    }
   }
 
-  function closeModal() {
+  /* fromPopState === true: 뒤로가기로 히스토리 엔트리가 이미 빠진 상태이므로 history.back() 을 부르지 않는다.
+     (버튼·스크림·ESC 는 이벤트 객체를 인자로 넘기므로 반드시 === true 로만 판별) */
+  function closeModal(fromPopState) {
     if (modalLayer.hidden) return;
     modalLayer.hidden = true;
     document.body.classList.remove('modal-open');
     modalBody.textContent = '';
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
     lastFocused = null;
+    if (fromPopState !== true && modalHistoryEntry) {
+      modalHistoryEntry = false;
+      try { history.back(); } catch (e) {}
+    } else {
+      modalHistoryEntry = false;
+    }
   }
+
+  /* Android 네이티브 뒤로가기 처리(MainActivity)에서 호출한다.
+     true: 열려 있던 모달을 닫았으니 앱에 그대로 머무름 / false: 열린 모달 없음 → 기본 뒤로가기(앱 종료) */
+  window.__sevenOrbitCloseModalIfOpen = function () {
+    if (modalLayer.hidden) return false;
+    var hadEntry = modalHistoryEntry;
+    closeModal(true);
+    if (hadEntry) {
+      try { history.back(); } catch (e) {}
+    }
+    return true;
+  };
+
+  window.addEventListener('popstate', function () {
+    if (!modalLayer.hidden) closeModal(true);
+  });
 
   modalClose.addEventListener('click', closeModal);
   modalScrim.addEventListener('click', closeModal);

@@ -6,10 +6,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 
 /**
@@ -30,9 +33,57 @@ public class MainActivity extends BridgeActivity {
 
     private static final int APP_BACKGROUND = Color.parseColor("#0F1115");
 
+    /**
+     * 하드웨어/제스처 뒤로가기 처리.
+     *
+     * 페이지(index.html)는 모달(생성 기준·역대 당첨자·개발 의도·홈 화면에 추가)을 열 때
+     * 히스토리 엔트리를 하나 쌓아 두고, window.__sevenOrbitCloseModalIfOpen() 으로 열린 모달을
+     * 닫으면서 그 엔트리를 되돌린다.
+     *  - 모달이 열려 있으면(JS 가 true 반환): 이 콜백이 뒤로가기를 소비해 모달만 닫고 앱은 유지.
+     *  - 열린 모달이 없으면(false): 콜백을 잠시 끄고 기본 뒤로가기로 넘겨 앱을 정상 종료.
+     */
+    private boolean backHandling = false;
+
+    private final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            if (backHandling) return;
+            WebView webView = currentWebView();
+            if (webView == null) {
+                dispatchDefaultBack();
+                return;
+            }
+            backHandling = true;
+            webView.evaluateJavascript(
+                    "(function(){try{return window.__sevenOrbitCloseModalIfOpen ? window.__sevenOrbitCloseModalIfOpen() === true : false;}catch(e){return false;}})()",
+                    value -> {
+                        backHandling = false;
+                        if (!"true".equals(value)) {
+                            dispatchDefaultBack();
+                        }
+                    });
+        }
+    };
+
+    private WebView currentWebView() {
+        Bridge bridge = getBridge();
+        return bridge != null ? bridge.getWebView() : null;
+    }
+
+    /** 이 콜백을 끄고 기본 뒤로가기(액티비티 종료)로 넘긴다. 앱이 계속 살아 있으면 다시 켠다. */
+    private void dispatchDefaultBack() {
+        backCallback.setEnabled(false);
+        getOnBackPressedDispatcher().onBackPressed();
+        backCallback.setEnabled(true);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 뒤로가기(버튼/제스처)를 OnBackPressedDispatcher 로 받아, 모달이 열려 있으면 모달만 닫는다.
+        // (androidx.activity 1.11.0 은 targetSdk 36 의 predictive back 과도 호환된다)
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
 
         Window window = getWindow();
 
