@@ -71,8 +71,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 9" in gradle and 'versionName "1.0.8"' in gradle,
-          "build.gradle: versionCode 9 / versionName 1.0.8", "build.gradle: 버전 1.0.8 아님")
+    check("versionCode 10" in gradle and 'versionName "1.0.9"' in gradle,
+          "build.gradle: versionCode 10 / versionName 1.0.9", "build.gradle: 버전 1.0.9 아님")
 
     # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
@@ -262,6 +262,113 @@ def main() -> int:
     check("KEY_BOUGHT" in widget_provider and "이번 주 샀어요" in widget_provider,
           "SevenOrbitWidgetProvider.java: 위젯에 '이번 주 샀어요' 표시", "SevenOrbitWidgetProvider.java: 샀어요 위젯 표시 누락")
 
+    # ---- 1.0.9: 토요일 당첨 결과 알림 · QR 게임 방식 · GPS 선택 사양 · 입력/계산 이중 점검 수정 ----
+    check('id="resultAlertToggle"' in html and 'id="resultAlertPreview"' in html
+          and 'id="resultAlertTargets"' in html and 'id="resultPerm"' in html
+          and "토요일 당첨 결과 알림" in html,
+          "www/index.html: 알림 탭 토요일 당첨 결과 알림 카드(스위치·대상·미리보기·권한 안내)",
+          "www/index.html: 토요일 당첨 결과 알림 UI 누락")
+    check("lotto_result_alert" in html and "RESULT_ALERT_TEMPLATES" in html and "RESULT_ALERT_ITEMS" in html
+          and "syncResultAlert" in html and "runResultCheck" in html and "RESULT_ALERT_AVG_ROUNDS = 10" in html,
+          "www/index.html: 결과 알림 설정·문구 상수·네이티브 연동(syncResultAlert/runResultCheck)",
+          "www/index.html: 결과 알림 로직 누락")
+    for needle in ("축하해요! 5등 5천 원 당첨!", "다음 주에도 한 번 더 기분 좋은 상상해 보세요",
+                   "축하해요! 4등 5만 원 당첨!", "3등 당첨! 축하해요!", "대박! 2등 당첨!",
+                   "대박! 1등 당첨!", "아쉽네요, 다음 주에 또 노려 봐요.",
+                   "{prize}", "{avg}", "{item}", "최근 평균"):
+        check(needle in html, f"www/index.html: 결과 알림 확정 문구 '{needle[:18]}'",
+              f"www/index.html: 결과 알림 문구 '{needle}' 누락")
+    check("function composeResultAlertMessage" in html and "function formatWonApprox" in html
+          and "function averagePrizes" in html and "function buildResultAlertTargets" in html,
+          "www/index.html: 결과 알림 순수 로직(문구·금액 반올림·최근 10회 평균·대상 번호)",
+          "www/index.html: 결과 알림 순수 로직 누락")
+    check("토요일 추첨 후 당첨 결과를 알림으로 알려 드려요" in html
+          and "토요일에 당첨 결과를 알림으로 알려 드려요" in html
+          and "토요일 추첨 후 결과를 알려" in html,
+          "www/index.html: 알림 탭·저장함·QR 화면의 토요일 결과 안내 한 줄",
+          "www/index.html: 토요일 결과 안내 문구 누락")
+    check("QR_MODE_LABELS" in html and "qr-mode-btn" in html and "auto: '자동'" in html
+          and "semi: '반자동'" in html and "manual: '수동'" in html and "qrGameModes" in html
+          and "cleanQrMode" in html and "방식 (선택)" in html,
+          "www/index.html: QR 게임별 자동·반자동·수동 선택(기본 미선택, 선택 사항)",
+          "www/index.html: QR 게임 방식 선택 누락")
+    check("cleanSavedRound" in html and "itemRound" in html and "item.mode" in html
+          and "saved-round-tag" in html and "saved-mode-tag" in html
+          and "openSaveDialog(nums, 'QR 제' + parsed.round + '회 ' + (i + 1) + '번째 게임', parsed.round, qrGameModes[i] || '')" in html,
+          "www/index.html: 저장함이 QR 용지 회차·방식을 함께 저장·표시(기존 데이터 호환)",
+          "www/index.html: 저장함 QR 회차/방식 저장 누락")
+    # 1.0.8 이중 점검 수정 가드
+    check("function statsMatchRounds" in html and "function roundsFingerprint" in html
+          and "raw.rounds.length !== raw.latestRound" in html and "rounds[ri].r !== raw.latestRound - ri" in html,
+          "www/index.html: 공식 데이터 무결성 검증(회차 수·연속·통계 재계산 일치·내용 지문)",
+          "www/index.html: sanitizeOfficial 무결성 검증 누락")
+    check("var roundCount = rounds.length;" in html and "function consecutiveManualRounds" in html
+          and "차례대로 넣을 수 있어요" in html,
+          "www/index.html: 통계 분모=실제 회차 수 · 수동 회차 건너뛰기 차단",
+          "www/index.html: 통계 분모/수동 회차 연속 규칙 누락")
+    check("savedHistoryCache = {};" in html and "recordDraw(setsState.hot[0], '필터 변경')" in html
+          and "1~' + D.latestRound + ' 사이의 회차" in html and "1인당 당첨금 미입력" in html
+          and "editingRound" in html and "!isFinite(c.latitude)" in html
+          and "7자리 이하" in html and "13자리 이하" in html,
+          "www/index.html: 이중 점검 수정(이력 캐시 무효화·필터 스냅샷·검색 범위·수동 회차 수정·좌표/금액 검증)",
+          "www/index.html: 이중 점검 수정 항목 누락")
+    check("서울특별시" in html and "초성 검색" in html and "token.length >= 3" in html,
+          "www/index.html: 판매점 검색 정규화(쉼표·괄호·행정구역 약칭)·초성 검색·2글자 상호 부분검색",
+          "www/index.html: 판매점 검색 정규화 누락")
+    check('android:name="android.hardware.location.gps" android:required="false"' in manifest_xml
+          and 'android:name="android.hardware.location.network" android:required="false"' in manifest_xml,
+          "AndroidManifest.xml: GPS·네트워크 위치 하드웨어 기능 선택 사양(required=false)",
+          "AndroidManifest.xml: uses-feature location required=false 누락")
+    for jf in ("ResultAlertScheduler.java", "ResultAlertReceiver.java", "ResultAlertEngine.java"):
+        check((java_dir / jf).is_file(), f"java: {jf} 존재", f"java: {jf} 누락")
+    if (java_dir / "ResultAlertScheduler.java").is_file() and (java_dir / "ResultAlertEngine.java").is_file():
+        sched_src = (java_dir / "ResultAlertScheduler.java").read_text(encoding="utf-8")
+        engine_src = (java_dir / "ResultAlertEngine.java").read_text(encoding="utf-8")
+        recv_src = (java_dir / "ResultAlertReceiver.java").read_text(encoding="utf-8")
+        boot_src = (java_dir / "ReminderBootReceiver.java").read_text(encoding="utf-8")
+        check("PRIMARY_HOUR = 22" in sched_src and "PRIMARY_MINUTE = 45" in sched_src
+              and "RETRY_DELAY_MS" in sched_src and "setExactAndAllowWhileIdle" in sched_src,
+              "ResultAlertScheduler.java: 토요일 22:45 + 50분 재시도 + AlarmManager 예약",
+              "ResultAlertScheduler.java: 예약 시각/재시도 누락")
+        check("lotto-picker-android/data.json" in engine_src and "lotto-picker-android/www/data.js" in engine_src
+              and "window.LOTTO_DATA" in engine_src and "CONNECT_TIMEOUT_MS" in engine_src
+              and "JSONObject d = fetchJson(DATA_JS_URL, true);" in engine_src
+              and "return fetchJson(DATA_URL, false);" in engine_src,
+              "ResultAlertEngine.java: 매주 갱신되는 www/data.js 를 먼저, data.json 을 대체로 수신·짧은 타임아웃",
+              "ResultAlertEngine.java: 데이터 수신 로직 누락")
+        check("CHANNEL_ID" in engine_src and "토요일 당첨 결과 알림" in engine_src
+              and "POST_NOTIFICATIONS" in engine_src and "AVG_ROUNDS = 10" in engine_src
+              and "pickIndex" in engine_src and "formatWonApprox" in engine_src,
+              "ResultAlertEngine.java: 알림 채널·권한 확인·최근 10회 평균·문구 랜덤(연속 회피)·금액 반올림",
+              "ResultAlertEngine.java: 알림 표시/계산 로직 누락")
+        check("goAsync" in recv_src and "scheduleRetry" in recv_src and "rescheduleAll" in recv_src,
+              "ResultAlertReceiver.java: 백그라운드 확인 + 실패 시 50분 뒤 재시도 + 다음 주 재예약",
+              "ResultAlertReceiver.java: 수신/재시도 로직 누락")
+        check("ResultAlertScheduler.rescheduleAll(context)" in boot_src,
+              "ReminderBootReceiver.java: 재부팅 후 결과 알림 재예약",
+              "ReminderBootReceiver.java: 결과 알림 재예약 누락")
+        check("syncResultAlert" in native_plugin and "runResultCheck" in native_plugin
+              and ".ResultAlertReceiver" in manifest_xml,
+              "SevenOrbitNativePlugin.java + Manifest: syncResultAlert/runResultCheck + ResultAlertReceiver 등록",
+              "네이티브 다리/리시버 등록 누락")
+    data_json_path2 = ROOT / "data.json"
+    if data_json_path2.is_file():
+        try:
+            dj2 = json.loads(data_json_path2.read_text(encoding="utf-8"))
+            rs = dj2.get("rounds") or []
+            check(rs and all("p2" in r and "p3" in r for r in rs)
+                  and rs[0].get("p2", 0) > 0 and rs[0].get("p3", 0) > 0,
+                  f"data.json: 회차별 2·3등 당첨금 p2·p3 포함 ({rs[0].get('p2') if rs else 0:,} / {rs[0].get('p3') if rs else 0:,}원)",
+                  "data.json: p2/p3(2·3등 당첨금) 누락")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"data.json(p2/p3) 파싱 실패 — {exc}")
+    upd_py = (ROOT / "scripts" / "update_data.py").read_text(encoding="utf-8")
+    check("rnk2WnAmt" in upd_py and "rnk3WnAmt" in upd_py and '"p2"' in upd_py and '"p3"' in upd_py,
+          "scripts/update_data.py: 2·3등 1인당 당첨금(p2·p3) 수집", "update_data.py: p2/p3 수집 누락")
+    upd_wf = (ROOT / ".github" / "workflows" / "update-data.yml").read_text(encoding="utf-8")
+    check("git add www/data.js" in upd_wf and "update_data.py --fetch" in upd_wf,
+          "update-data.yml: 매주 www/data.js 갱신(결과 알림이 받는 데이터)", "update-data.yml: data.js 갱신 누락")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -275,6 +382,9 @@ def main() -> int:
               "www/data.js: 통계 구조 이상")
         check(1 <= data["latestBonus"] <= 45 and all(1 <= n <= 45 for n in data["latestNumbers"]),
               "www/data.js: 최신 당첨번호 유효", "www/data.js: 최신 당첨번호 범위 오류")
+        check(len(data.get("rounds", [])) == data["latestRound"]
+              and all("p2" in r and "p3" in r for r in data.get("rounds", [])),
+              "www/data.js: rounds 에 2·3등 당첨금(p2·p3) 포함", "www/data.js: p2/p3 누락 또는 rounds 개수 이상")
 
     # ---- capacitor.config.json / package.json ---------------------------
     cap = json.loads((ROOT / "capacitor.config.json").read_text(encoding="utf-8"))
@@ -283,7 +393,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.8", "package.json: version 1.0.8", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.9", "package.json: version 1.0.9", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -339,6 +449,9 @@ def main() -> int:
     for needle in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "내 위치로 가까운 판매점 찾기",
                    "저장하거나 외부로 전송하지 않", "seven_orbit_shops_cache_v1", "동 이름·주소 검색"):
         check(needle in policy, f"privacy-policy.html(1.0.8): '{needle}' 포함", f"privacy-policy.html(1.0.8): '{needle}' 누락")
+    for needle in ("토요일 당첨 결과 알림", "lotto_result_alert", "seven_orbit_result_alert", "data.json",
+                   "기기 안에서만", "기기에서도 앱을 설치할 수 있습니다"):
+        check(needle in policy, f"privacy-policy.html(1.0.9): '{needle}' 포함", f"privacy-policy.html(1.0.9): '{needle}' 누락")
 
     # ---- store_listing.md ------------------------------------------------
     listing = (ROOT / "store" / "store_listing.md").read_text(encoding="utf-8")
@@ -362,7 +475,9 @@ def main() -> int:
 
     check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
-    check("1.0.8" in listing, "store_listing.md: 버전 1.0.8 표기", "store_listing.md: 버전 1.0.8 표기 누락")
+    check("1.0.9" in listing, "store_listing.md: 버전 1.0.9 표기", "store_listing.md: 버전 1.0.9 표기 누락")
+    check("토요일 당첨 결과 알림" in listing and "최근 10회 평균" in listing,
+          "store_listing.md: 토요일 당첨 결과 알림 홍보 문구", "store_listing.md: 1.0.9 알림 홍보 문구 누락")
     check("판매점" in listing and "1등 배출" in listing and "내 위치로 가까운 판매점 찾기" in listing
           and "거리순" in listing,
           "store_listing.md: 판매점 찾기·거리순·1등 배출 홍보 문구", "store_listing.md: 1.0.8 판매점 홍보 문구 누락")

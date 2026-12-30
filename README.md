@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.8` (versionCode `9`) — 1.0.8에서 「판매점」 탭 추가(내 위치 기준 가까운 판매점 거리순 · 동 이름·주소 검색 · 262회~최신 1등 배출 판매점 「1등 배출 N회」 배지/정렬/필터) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 추가 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
+- 버전: `1.0.9` (versionCode `10`) — 1.0.9에서 「알림」 탭에 **토요일 당첨 결과 알림** 추가(저장해 둔 번호·QR로 찍어 저장한 용지의 당첨 등수·당첨금·축하 문구를 토요일 밤에 알려 줌 · 2·3등 변동 당첨금과 최근 10회 평균, 금액대 랜덤 멘트) / QR 게임별 자동·반자동·수동 선택(선택 사항) / v1.0.8 입력·계산 이중 점검에서 나온 버그 수정(수동 회차 건너뛰기 방지·공식 데이터 무결성 검증 강화·필터 변경 시 직전 번호 스냅샷·저장 번호 이력 캐시 무효화·판매점 검색 정규화·초성 검색) / GPS 없는 기기도 설치되도록 위치 기능 선택 사양화 / 1.0.8: 「판매점」 탭 (내 위치 기준 거리순 · 동 이름·주소 검색 · 1등 배출 표시) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -42,17 +42,18 @@ android-lotto-app/
 │   ├── data.js                       # 1~1256회 기준 1~45번 통계 (오프라인 내장 데이터, 주간 자동 갱신 대상)
 │   ├── shops.js                      # 전국 복권판매점 9,008곳 + 1등 배출 횟수 (동행복권 공개 목록, scripts/update_shops.py 생성)
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
-├── data.json                         # GitHub Pages 가 서빙하는 순수 JSON (앱이 시작 시 fetch 하는 자동 업데이트 데이터)
+├── data.json                         # GitHub Pages 루트 순수 JSON (www/data.js 와 같은 내용의 대체 데이터 — 주간 워크플로는 www/data.js 만 커밋함)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
 ├── capacitor.config.json             # appId com.junipapa.lottopicker / appName Seven Orbit / webDir www
 ├── android/                          # `npx cap add android` 로 생성한 네이티브 프로젝트 (커밋 대상)
 │   ├── variables.gradle              # minSdk 24 / compileSdk 36 / targetSdk 36
-│   ├── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.5
+│   ├── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.9
 │   └── app/src/main/java/com/junipapa/lottopicker/
 │       ├── MainActivity.java         # 플러그인 등록(registerPlugin), 인셋·뒤로가기
-│       ├── SevenOrbitNativePlugin.java   # Java 로 직접 만든 Capacitor 플러그인(위젯·리마인더 다리)
+│       ├── SevenOrbitNativePlugin.java   # Java 로 직접 만든 Capacitor 플러그인(위젯·리마인더·토요일 결과 알림 다리)
 │       ├── SevenOrbitWidgetProvider.java # 홈 화면 위젯(저장 대표 번호 표시)
-│       └── ReminderScheduler/ReminderReceiver/ReminderBootReceiver.java  # 구매 리마인더 알림
+│       ├── ReminderScheduler/ReminderReceiver/ReminderBootReceiver.java  # 구매 리마인더 알림 (부트 리시버는 결과 알림도 재예약)
+│       └── ResultAlertScheduler/ResultAlertReceiver/ResultAlertEngine.java  # 토요일 당첨 결과 알림 (AlarmManager + data.json 대조·알림)
 ├── scripts/
 │   ├── update_data.py                # 공식 API → www/data.js + data.json 주간 갱신 (--fetch)
 │   ├── update_shops.py               # 동행복권 공개 판매점 목록·회차별 1등 배출 → www/shops.js (--fetch 주간 증분)
@@ -60,7 +61,7 @@ android-lotto-app/
 │   └── verify_project.py             # 산출물 자체 점검 (문구·규격·YAML·글자수)
 ├── .github/workflows/
 │   ├── build-aab.yml                 # Node 22 + JDK 21 + Android SDK 36 → bundleRelease + assembleRelease → 아티팩트 업로드
-│   └── update-data.yml               # 매주 토요일 22:30 KST data.js + data.json 자동 갱신 + 커밋 + 빌드 트리거
+│   └── update-data.yml               # 매주 토요일 22:30 KST www/data.js 자동 갱신 + 커밋 + 빌드 트리거(data.json 도 함께 커밋하려면 워크플로 권한으로 패치 적용)
 ├── store/                            # 스토어 등록 에셋
 │   ├── privacy-policy.html           # 개인정보처리방침 (GitHub Pages 바로 호스팅 가능)
 │   ├── icon_512.png                  # 512×512 앱 아이콘
@@ -168,11 +169,24 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
 - 워크플로: `.github/workflows/update-data.yml`
 - 스케줄: `cron: '30 13 * * 6'` = **매주 토요일 22:30 KST** (추첨 20:35 KST 이후 공식 결과 발표 시점)
 - 동작: `python3 scripts/update_data.py --fetch` → 동행복권 공식 API
-  (`https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do?srchLtEpsd=all`)에서 전체 회차를 받아 `www/data.js` 재생성
+  (`https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do?srchLtEpsd=all`)에서 전체 회차를 받아 `www/data.js` 와 `data.json` 재생성
   → 바뀐 경우에만 `chore(data): update lotto stats YYYY-MM-DD` 커밋·푸시 → `build-aab.yml` 을 `workflow_dispatch` 로 실행.
+- `rounds` 각 항목: `r`=회차, `d`=추첨일, `w`=1등 당첨자 수, `p`=1등 1인당 당첨금, `p2`=2등 1인당, `p3`=3등 1인당, `n`=당첨번호 6개, `b`=보너스 (4등 50,000원·5등 5,000원은 고정). `p2`·`p3` 는 1.0.9 토요일 결과 알림의 2·3등 당첨금과 1~3등 최근 10회 평균에 쓰인다.
+- 앱 시작 시 자동 업데이트(웹)와 **토요일 당첨 결과 알림(네이티브)** 모두 주간 워크플로가 매주 갱신하는 `www/data.js` 를 받는다(알림 엔진은 실패 시 GitHub Pages 루트 `data.json` 을 대체로 시도).
+  ※ `update-data.yml` 은 이 저장소 토큰(GitHub App)에 `workflows` 권한이 없어 수정·푸시할 수 없다. `data.json` 도 매주 커밋되게 하려면 `lotto-qa/update-data-workflow-datajson.patch` 를 워크플로 권한이 있는 쪽(지호 님)에서 적용하면 된다(알림은 그패치 없이도 `www/data.js` 로 동작).
 - 수동 실행: Actions 탭 → **Weekly Lotto Data Update** → Run workflow. 로컬에서는 `python3 scripts/update_data.py --fetch`.
 - 참고: GitHub 토큰으로 만든 push 는 다른 워크플로를 자동 트리거하지 않아, dispatch 를 명시해 두었습니다(`actions: write` 권한 사용).
   브랜치 보호 규칙으로 GitHub Actions 봇의 push 가 막혀 있으면 이 워크플로가 실패하니, `main` 에 봇 커밋을 허용하거나 PR 기반으로 바꾸세요.
+
+### 5-1-2. 토요일 당첨 결과 알림 (v1.0.9)
+
+- 대상: ① QR로 찍어 「내 번호」 저장함에 저장한 용지(그 용지의 회차 기준) ② 「내 번호」 저장함에 일반 저장한 번호(최신 회차 기준). 그 회차에 저장된 번호가 없으면 알림 없음.
+- 시각·재시도: 매주 토요일 **22:45**(기기 로컬 시간, KST) 1차 알람 → 네이티브가 `https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js`(실패 시 `data.json`)를 짧은 타임아웃(연결 5초·읽기 6초)으로 받아 새 회차 확인. 아직 안 올라왔거나 실패하면 **50분 뒤(23:35) 한 번 더**, 그래도 없으면 다음 주 토요일에 다시 시도하고, 그 사이 앱을 열면 `runResultCheck` 로 그 회차 결과를 바로 알려 준다.
+  (주간 데이터 워크플로가 22:30 KST 라 1차 시각을 그 뒤로 잡아 대부분 한 번에 성공)
+- 알림 내용: 등수 + 그 회차 당첨금(1~3등 변동, 4등 50,000원·5등 5,000원 고정) + 1~3등은 최근 10회 평균 수령 금액 + 금액대 랜덤 멘트·물건. 여러 번호면 한 줄씩 요약(당첨 먼저, 높은 등수 순).
+- 문구는 `www/index.html` 의 `RESULT_ALERT_TEMPLATES`·`RESULT_ALERT_ITEMS` 한 곳에서 관리하고, `syncResultAlert` 로 네이티브에 넘긴다(네이티브의 `DEFAULT_*` 는 최소 대비책).
+- 설정: 「알림」 탭 `토요일 당첨 결과 알림` 스위치(기본 켜짐, `lotto_result_alert`). 알림 권한이 없으면 권한 안내를 보여 준다.
+- 개인정보: 번호·결과 계산은 기기 안에서만 하고, 네트워크로는 공개 당첨번호 데이터만 받는다. 이 알림만 인터넷 연결이 필요하며, 오프라인이면 다음에 앱을 열 때 알려 준다.
 
 ### 5-2. 판매점 목록 · 1등 배출 횟수 갱신 (`scripts/update_shops.py`)
 
@@ -210,6 +224,8 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
   localStorage(`seven_orbit_shops_cache_v1`)에 캐시합니다.
 - 위치 권한(ACCESS_COARSE_LOCATION·ACCESS_FINE_LOCATION)은 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청하고,
   좌표는 메모리에서 거리 계산에만 씁니다(저장·전송 없음). 권한을 거부해도 동 이름·주소 검색으로 동일하게 찾을 수 있습니다.
+- 1.0.9 부터 매니페스트에 `android.hardware.location.gps`·`android.hardware.location.network`·`android.hardware.location` 을 `required="false"` 로 선언해,
+  GPS 가 없는 기기·태블릿도 Play 스토어 지원 목록에서 빠지지 않습니다(위치 기능은 버튼을 눌렀을 때만 쓰고, 없으면 안내).
 
 ---
 
