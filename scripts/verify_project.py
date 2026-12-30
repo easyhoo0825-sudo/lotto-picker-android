@@ -70,8 +70,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 6" in gradle and 'versionName "1.0.5"' in gradle,
-          "build.gradle: versionCode 6 / versionName 1.0.5", "build.gradle: 버전 1.0.5 아님")
+    check("versionCode 7" in gradle and 'versionName "1.0.6"' in gradle,
+          "build.gradle: versionCode 7 / versionName 1.0.6", "build.gradle: 버전 1.0.6 아님")
 
     # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
@@ -153,6 +153,31 @@ def main() -> int:
     check("syncReminders" in html and "requestNotificationPermission" in html and "토요일은 저녁 8시" in html,
           "www/index.html: 리마인더 네이티브 연동·토요일 마감 안내", "www/index.html: 리마인더 연동 누락")
 
+    # ---- 1.0.6: 제외수 · 과거 회차 이력/미수령 · 당첨 기록장 · 공유 · 아몰랑 랜덤 · 샀어요 ----
+    check("lotto_excluded" in html and "MAX_EXCLUDED = 10" in html and "제외수" in html,
+          "www/index.html: 제외수(최대 10개, lotto_excluded)", "www/index.html: 제외수 기능 누락")
+    check("아몰랑! 그냥 랜덤으로 받을래" in html and "function drawPureRandom" in html and "randomAgainBtn" in html,
+          "www/index.html: 아몰랑 랜덤 버튼", "www/index.html: 아몰랑 랜덤 버튼 누락")
+    check("function shareNumbers" in html and "navigator.share" in html and "navigator.clipboard" in html,
+          "www/index.html: 번호 공유(Web Share → 클립보드)", "www/index.html: 번호 공유 누락")
+    check("function computeSavedHistory" in html and "미수령 당첨금 합계" in html
+          and "당첨 기록에 저장" in html and "기한 지남" in html and "지급기한" in html,
+          "www/index.html: 과거 회차 이력·미수령 당첨금·기한 표시", "www/index.html: 과거 회차 이력/미수령 누락")
+    check("seven_orbit_win_history_v1" in html and "function renderWinHistory" in html
+          and "미수령만" in html and "교환완료" in html and "모아 둔 당첨금 합계" in html,
+          "www/index.html: 당첨 기록장(미수령·교환완료·미수령 필터)", "www/index.html: 당첨 기록장 누락")
+    check("lotto_bought_weeks" in html and "이번 주 샀어요" in html and "이번 주 안 산 주" in html,
+          "www/index.html: 이번 주 '샀어요' 체크", "www/index.html: '샀어요' 체크 누락")
+    reminder_receiver = (java_dir / "ReminderReceiver.java").read_text(encoding="utf-8")
+    reminder_scheduler = (java_dir / "ReminderScheduler.java").read_text(encoding="utf-8")
+    widget_provider = (java_dir / "SevenOrbitWidgetProvider.java").read_text(encoding="utf-8")
+    check("ACTION_BOUGHT" in reminder_receiver and "샀어요" in reminder_receiver and "addAction" in reminder_receiver,
+          "ReminderReceiver.java: 알림 '샀어요' 액션", "ReminderReceiver.java: '샀어요' 액션 누락")
+    check("KEY_BOUGHT" in reminder_scheduler and "upcomingDrawDay" in reminder_scheduler,
+          "ReminderScheduler.java: 샀어요 주차 건너뛰기", "ReminderScheduler.java: 샀어요 주차 처리 누락")
+    check("KEY_BOUGHT" in widget_provider and "이번 주 샀어요" in widget_provider,
+          "SevenOrbitWidgetProvider.java: 위젯에 '이번 주 샀어요' 표시", "SevenOrbitWidgetProvider.java: 샀어요 위젯 표시 누락")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -174,7 +199,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.5", "package.json: version 1.0.5", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.6", "package.json: version 1.0.6", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -247,6 +272,10 @@ def main() -> int:
         check(len(app_name) <= 30, f"앱 이름 '{app_name}' {len(app_name)}자 (≤30)", f"앱 이름 초과: {len(app_name)}자")
     else:
         errors.append("store_listing.md: 앱 이름을 찾지 못함")
+
+    check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
+          "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
+    check("1.0.6" in listing, "store_listing.md: 버전 1.0.6 표기", "store_listing.md: 버전 1.0.6 표기 누락")
 
     # ---- Android 네이티브 (edge-to-edge 인셋 + 뒤로가기) ------------------
     main_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "junipapa" / "lottopicker" / "MainActivity.java").read_text(encoding="utf-8")
