@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.0` (versionCode `1`)
+- 버전: `1.0.3` (versionCode `4`) — 1.0.3부터 GitHub Pages `data.json` 자동 업데이트 + 역대 당첨자 모달의 수동 회차 추가 지원
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -37,21 +37,22 @@ Node 20 + Java 17 조합은 Capacitor 6(targetSdk 34)에 해당하는데, Capaci
 ```
 android-lotto-app/
 ├── www/                              # Capacitor WebView 에 들어가는 앱 본체
-│   ├── index.html                    # mini-apps/lotto-picker/index.html + 면책 문구 + 로컬 배경
-│   ├── data.js                       # 1~1255회 기준 1~45번 통계 (주간 자동 갱신 대상)
+│   ├── index.html                    # 앱 화면 (자동 업데이트 fetch · 수동 회차 추가 포함)
+│   ├── data.js                       # 1~1256회 기준 1~45번 통계 (오프라인 내장 데이터, 주간 자동 갱신 대상)
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
+├── data.json                         # GitHub Pages 가 서빙하는 순수 JSON (앱이 시작 시 fetch 하는 자동 업데이트 데이터)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
 ├── capacitor.config.json             # appId com.junipapa.lottopicker / appName Seven Orbit / webDir www
 ├── android/                          # `npx cap add android` 로 생성한 네이티브 프로젝트 (커밋 대상)
 │   ├── variables.gradle              # minSdk 24 / compileSdk 36 / targetSdk 36
 │   └── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.0
 ├── scripts/
-│   ├── update_data.py                # 공식 API → www/data.js 주간 갱신 (--fetch)
+│   ├── update_data.py                # 공식 API → www/data.js + data.json 주간 갱신 (--fetch)
 │   ├── make_assets.py                # 아이콘·피처그래픽·히어로 배경·런처아이콘·스플래시 생성
 │   └── verify_project.py             # 산출물 자체 점검 (문구·규격·YAML·글자수)
 ├── .github/workflows/
 │   ├── build-aab.yml                 # Node 22 + JDK 21 + Android SDK 36 → bundleRelease + assembleRelease → 아티팩트 업로드
-│   └── update-data.yml               # 매주 토요일 22:30 KST data.js 자동 갱신 + 커밋 + 빌드 트리거
+│   └── update-data.yml               # 매주 토요일 22:30 KST data.js + data.json 자동 갱신 + 커밋 + 빌드 트리거
 ├── store/                            # 스토어 등록 에셋
 │   ├── privacy-policy.html           # 개인정보처리방침 (GitHub Pages 바로 호스팅 가능)
 │   ├── icon_512.png                  # 512×512 앱 아이콘

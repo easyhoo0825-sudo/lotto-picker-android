@@ -973,6 +973,153 @@
     line-height: 1.5;
   }
   .win-more { width: 100%; }
+  .win-row.is-manual {
+    box-shadow: inset 0 0 0 1px rgb(251 196 0 / .55);
+  }
+  /* 수동 배지 (상단 회차 + 역대 당첨자 목록) */
+  .manual-badge,
+  .win-badge-manual {
+    display: inline-block;
+    flex: none;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #FBC400;
+    color: #111214;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: 1px;
+  }
+  .win-badge-manual { margin-left: 0; }
+
+  /* 수동 회차 직접 추가 */
+  .manual-sec { gap: 8px; }
+  .manual-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .manual-head .btn.soft {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .manual-clear { margin-left: auto; }
+  .manual-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .manual-box .m-foot { margin-top: -2px; }
+  .manual-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .manual-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    line-height: 1.35;
+  }
+  .manual-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgb(128 128 128 / .28);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+  }
+  .manual-input::placeholder { color: var(--faint); }
+  .manual-input:focus-visible,
+  .manual-num:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+  .manual-nums {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .manual-num {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgb(128 128 128 / .28);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .manual-plus {
+    flex: none;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .manual-win-row {
+    display: flex;
+    gap: 8px;
+  }
+  .manual-win-row .manual-field { flex: 1 1 0; }
+  .manual-error {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #C62828;
+    line-height: 1.45;
+  }
+  @media (prefers-color-scheme: dark) {
+    .manual-error { color: #FF8A8A; }
+  }
+  .manual-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .manual-actions .btn.key {
+    flex: 1 1 auto;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .manual-actions .btn.soft { flex: none; }
+  .manual-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .manual-list-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .manual-list-round { font-size: 13px; font-weight: 700; }
+  .manual-list-date { color: var(--quiet); }
+  .manual-list-nums {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--quiet);
+    word-break: break-word;
+  }
+  .manual-mini {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
 
   /* 피드백 보내기 */
   .feedback {
@@ -1893,16 +2040,292 @@
     return arr;
   }
 
-  /* ---------- 통계 정렬/풀 ---------- */
-  var stats = D.stats.slice().sort(function (a, b) { return a.no - b.no; });
+  /* ---------- 데이터 계층 ----------
+   * 우선순위: 내장 data.js → localStorage 자동 업데이트 캐시 → 온라인 data.json(GitHub Pages).
+   * 그 위에 사용자가 직접 넣은 수동 회차(seven_orbit_manual_rounds_v1)를 병합한다.
+   * 공식 데이터(data.js/data.json)에 같은 회차 이상이 들어오면 공식이 항상 우선이며
+   * 그런 수동 항목은 자동으로 정리된다.
+   * 외부에서는 순수 JSON 데이터만 받아 검증 후 사용한다(실행 코드 없음). */
+  var DATA_URL = 'https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json';
+  var CACHE_KEY = 'seven_orbit_lotto_data_cache_v1';
+  var MANUAL_KEY = 'seven_orbit_manual_rounds_v1';
+  var FETCH_TIMEOUT_MS = 7000;
 
-  var HOT_POOL = stats.slice().sort(function (a, b) {
-    return b.mainCount - a.mainCount || a.no - b.no;
-  }).slice(0, 18).map(function (s) { return s.no; });
+  var stats = [];
+  var HOT_POOL = [];
+  var COLD_POOL = [];
+  var roundsData = [];
+  var officialData = D;      // 현재 기준 공식 데이터 (내장 → 캐시 → 온라인)
+  var manualRounds = [];     // 저장된 수동 회차 목록
+  var manualSet = {};        // 이번 데이터에 실제로 반영된 수동 회차 번호 맵 { r: true }
+  var latestIsManual = false;
 
-  var COLD_POOL = stats.slice().sort(function (a, b) {
-    return a.mainCount - b.mainCount || a.no - b.no;
-  }).slice(0, 18).map(function (s) { return s.no; });
+  function isInt(v) {
+    return typeof v === 'number' && isFinite(v) && Math.floor(v) === v;
+  }
+  function inLottoRange(v) {
+    return isInt(v) && v >= 1 && v <= 45;
+  }
+  function cleanMainNumbers(arr) {
+    if (!Array.isArray(arr) || arr.length !== 6) return null;
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      if (!inLottoRange(arr[i])) return null;
+      if (out.indexOf(arr[i]) !== -1) return null;
+      out.push(arr[i]);
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+  function cleanRoundRecord(x) {
+    if (!x || typeof x !== 'object') return null;
+    if (!isInt(x.r) || x.r < 1) return null;
+    var nums = cleanMainNumbers(x.n);
+    if (!nums) return null;
+    if (!inLottoRange(x.b)) return null;
+    if (nums.indexOf(x.b) !== -1) return null;
+    var d = typeof x.d === 'string' ? x.d.trim().slice(0, 10) : '';
+    if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) d = '';
+    var w = (isInt(x.w) && x.w >= 0) ? x.w : 0;
+    var p = (typeof x.p === 'number' && isFinite(x.p) && x.p >= 0) ? Math.floor(x.p) : 0;
+    return { r: x.r, d: d, w: w, p: p, n: nums, b: x.b };
+  }
+  function cleanStats(arr) {
+    if (!Array.isArray(arr) || arr.length !== 45) return null;
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i];
+      if (!s || typeof s !== 'object' || !inLottoRange(s.no) || seen[s.no]) return null;
+      seen[s.no] = true;
+      var keys = ['mainCount', 'mainRoundPct', 'mainBallPct', 'bonusCount', 'bonusPct', 'totalCount'];
+      var row = { no: s.no };
+      for (var k = 0; k < keys.length; k++) {
+        if (typeof s[keys[k]] !== 'number' || !isFinite(s[keys[k]])) return null;
+        row[keys[k]] = s[keys[k]];
+      }
+      out.push(row);
+    }
+    out.sort(function (a, b) { return a.no - b.no; });
+    return out;
+  }
+  /* data.json / 캐시 스키마 검증: 통과한 값만 정리된 새 객체로 돌려준다. */
+  function sanitizeOfficial(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (!isInt(raw.latestRound) || raw.latestRound < 1) return null;
+    if (typeof raw.latestDate !== 'string') return null;
+    var latestNumbers = cleanMainNumbers(raw.latestNumbers);
+    if (!latestNumbers || !inLottoRange(raw.latestBonus)) return null;
+    var statsArr = cleanStats(raw.stats);
+    if (!statsArr) return null;
+    if (!Array.isArray(raw.rounds) || !raw.rounds.length || raw.rounds.length > 3000) return null;
+    var rounds = [];
+    var seenR = {};
+    for (var i = 0; i < raw.rounds.length; i++) {
+      var rec = cleanRoundRecord(raw.rounds[i]);
+      if (!rec || seenR[rec.r]) return null;
+      seenR[rec.r] = true;
+      rounds.push(rec);
+    }
+    rounds.sort(function (a, b) { return b.r - a.r; });
+    var top = rounds[0];
+    if (top.r !== raw.latestRound) return null;
+    if (top.n.join(',') !== latestNumbers.join(',')) return null;
+    if (top.b !== raw.latestBonus) return null;
+    return {
+      latestRound: raw.latestRound,
+      latestDate: raw.latestDate,
+      latestNumbers: latestNumbers,
+      latestBonus: raw.latestBonus,
+      stats: statsArr,
+      rounds: rounds
+    };
+  }
+  function readCacheData() {
+    try {
+      var s = readStore(CACHE_KEY);
+      if (!s) return null;
+      return sanitizeOfficial(JSON.parse(s));
+    } catch (e) { return null; }
+  }
+  function persistCacheData(data) {
+    try { writeStore(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function loadManualRounds() {
+    var list = [];
+    try {
+      var raw = readStore(MANUAL_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) {
+        arr.forEach(function (x) {
+          var rec = cleanRoundRecord(x);
+          if (rec) list.push(rec);
+        });
+      }
+    } catch (e) { list = []; }
+    var byRound = {};
+    list.forEach(function (m) { byRound[m.r] = m; });
+    return Object.keys(byRound).map(function (k) { return byRound[k]; })
+      .sort(function (a, b) { return a.r - b.r; });
+  }
+  function persistManualRounds() {
+    try { writeStore(MANUAL_KEY, JSON.stringify(manualRounds)); } catch (e) {}
+  }
+
+  /* 공식 rounds + 수동 rounds 로 통계를 다시 계산한다. (update_data.py 와 같은 공식) */
+  function computeStatsFromRounds(roundList) {
+    var rounds = roundList.slice().sort(function (a, b) { return b.r - a.r; });
+    var latest = rounds[0];
+    var roundCount = latest.r;
+    var mainCounts = [];
+    var bonusCounts = [];
+    for (var n = 1; n <= 45; n++) { mainCounts[n] = 0; bonusCounts[n] = 0; }
+    rounds.forEach(function (x) {
+      x.n.forEach(function (v) { mainCounts[v] += 1; });
+      bonusCounts[x.b] += 1;
+    });
+    var out = [];
+    for (var i = 1; i <= 45; i++) {
+      var mc = mainCounts[i];
+      var bc = bonusCounts[i];
+      out.push({
+        no: i,
+        mainCount: mc,
+        mainRoundPct: Math.round(mc / roundCount * 10000) / 100,
+        mainBallPct: Math.round(mc / (roundCount * 6) * 10000) / 100,
+        bonusCount: bc,
+        bonusPct: Math.round(bc / roundCount * 10000) / 100,
+        totalCount: mc + bc
+      });
+    }
+    return {
+      latestRound: latest.r,
+      latestDate: latest.d,
+      latestNumbers: latest.n.slice(),
+      latestBonus: latest.b,
+      stats: out,
+      rounds: rounds
+    };
+  }
+
+  function buildRoundsData(rounds) {
+    var out = [];
+    (Array.isArray(rounds) ? rounds : []).forEach(function (x) {
+      if (!x || typeof x.r !== 'number' || !Array.isArray(x.n) || x.n.length !== 6) return;
+      out.push({
+        r: x.r,
+        d: typeof x.d === 'string' ? x.d : '',
+        w: typeof x.w === 'number' ? x.w : 0,
+        p: typeof x.p === 'number' ? x.p : 0,
+        n: x.n.slice(),
+        b: typeof x.b === 'number' ? x.b : 0
+      });
+    });
+    return out;
+  }
+
+  /* 현재 officialData + manualRounds 로 화면용 데이터(D/stats/풀/역대 목록)를 다시 만든다. */
+  function composeData() {
+    var officialLatest = officialData.latestRound;
+    var kept = manualRounds.filter(function (m) { return m.r > officialLatest; });
+    if (kept.length !== manualRounds.length) {
+      manualRounds = kept;           // 공식 데이터에 흡수된 수동 항목은 자동 정리
+      persistManualRounds();
+    }
+    var merged;
+    if (!kept.length) {
+      merged = officialData;
+    } else {
+      var byR = {};
+      officialData.rounds.forEach(function (x) { byR[x.r] = x; });
+      kept.forEach(function (m) {
+        if (!byR[m.r]) {
+          byR[m.r] = { r: m.r, d: m.d, w: m.w, p: m.p, n: m.n.slice(), b: m.b };
+        }
+      });
+      var all = Object.keys(byR).map(function (k) { return byR[k]; });
+      merged = computeStatsFromRounds(all);
+    }
+    D = merged;
+    manualSet = {};
+    kept.forEach(function (m) { manualSet[m.r] = true; });
+    latestIsManual = !!manualSet[D.latestRound];
+
+    stats = D.stats.slice().sort(function (a, b) { return a.no - b.no; });
+    HOT_POOL = stats.slice().sort(function (a, b) {
+      return b.mainCount - a.mainCount || a.no - b.no;
+    }).slice(0, 18).map(function (s) { return s.no; });
+    COLD_POOL = stats.slice().sort(function (a, b) {
+      return a.mainCount - b.mainCount || a.no - b.no;
+    }).slice(0, 18).map(function (s) { return s.no; });
+    roundsData = buildRoundsData(D.rounds);
+  }
+
+  /* 시작 시 캐시 우선 적용: 내장 데이터보다 최신 회차 캐시가 있으면 먼저 사용 */
+  function bootData() {
+    var bundled = sanitizeOfficial(window.LOTTO_DATA) || window.LOTTO_DATA;
+    var cached = readCacheData();
+    officialData = (cached && cached.latestRound > bundled.latestRound) ? cached : bundled;
+    manualRounds = loadManualRounds();
+    composeData();
+  }
+
+  /* 자동 업데이트(data.json) — 성공할 때만 반영하고, 실패는 조용히 무시한다. */
+  var dataFetchStarted = false;
+  function fetchLatestOfficialData() {
+    if (dataFetchStarted || typeof fetch !== 'function') return;
+    dataFetchStarted = true;
+    var url = DATA_URL + '?t=' + Date.now();
+    var controller = null;
+    var timer = null;
+    var opts = { method: 'GET', cache: 'no-store' };
+    try {
+      if (typeof AbortController === 'function') {
+        controller = new AbortController();
+        opts.signal = controller.signal;
+      }
+    } catch (e) { controller = null; }
+    if (controller) {
+      timer = setTimeout(function () { try { controller.abort(); } catch (e) {} }, FETCH_TIMEOUT_MS);
+    }
+    var done = function () { if (timer) { clearTimeout(timer); timer = null; } };
+    fetch(url, opts)
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '0'));
+        return res.json();
+      })
+      .then(function (json) {
+        done();
+        var clean = sanitizeOfficial(json);
+        if (!clean) return;                                       // 스키마 불일치 → 기존 유지
+        if (clean.latestRound < officialData.latestRound) return; // 더 오래된 데이터는 무시
+        persistCacheData(clean);
+        var same = clean.latestRound === officialData.latestRound &&
+          clean.rounds.length === officialData.rounds.length &&
+          clean.latestNumbers.join(',') === officialData.latestNumbers.join(',') &&
+          clean.latestBonus === officialData.latestBonus;
+        if (same) return;                                         // 이미 같은 회차
+        officialData = clean;
+        var prevRound = D.latestRound;
+        composeData();                                            // 공식에 흡수된 수동 회차 자동 정리 포함
+        refreshAfterDataChange(prevRound);
+      })
+      .catch(function () { done(); /* 오프라인·타임아웃·파싱 실패: 내장/캐시 유지 */ });
+  }
+
+  function refreshAfterDataChange(prevRound) {
+    renderHeader();
+    if (prevRound !== D.latestRound) {
+      // 새 회차가 들어오면 이전 회차 기준 조합은 새로 뽑는다 (loadOrDrawSets 가 회차 불일치 시 재추첨).
+      loadOrDrawSets();
+      renderAllSets(true);
+      renderFixedNotice();
+    } else {
+      renderFixedNotice();
+    }
+    renderStats();
+    refreshWinnersModal();
+  }
 
   /* ---------- 조합 필터 ----------
    * 두 스위치(분산 방지·균형) 상태에 따라 조합을 거른다.
@@ -2342,8 +2765,12 @@
 
   /* ---------- 상단 요약 ---------- */
   function renderHeader() {
-    document.getElementById('roundLine').textContent =
-      '1~' + D.latestRound + '회 기준 (' + D.latestDate + ')';
+    var roundLineEl = document.getElementById('roundLine');
+    roundLineEl.textContent = '1~' + D.latestRound + '회 기준' +
+      (D.latestDate ? ' (' + D.latestDate + ')' : '');
+    if (latestIsManual) {
+      roundLineEl.appendChild(el('span', 'manual-badge', '수동'));
+    }
 
     var box = document.getElementById('latestBalls');
     box.textContent = '';
@@ -2856,33 +3283,20 @@
   function ballHtml(n) {
     return '<span class="ball ' + ballColor(n) + '" aria-hidden="true">' + n + '</span>';
   }
-  var roundsData = (function () {
-    var raw = Array.isArray(D.rounds) ? D.rounds : [];
-    var out = [];
-    raw.forEach(function (x) {
-      if (!x || typeof x.r !== 'number' || !Array.isArray(x.n) || x.n.length !== 6) return;
-      out.push({
-        r: x.r,
-        d: typeof x.d === 'string' ? x.d : '',
-        w: typeof x.w === 'number' ? x.w : 0,
-        p: typeof x.p === 'number' ? x.p : 0,
-        n: x.n.slice(),
-        b: typeof x.b === 'number' ? x.b : 0
-      });
-    });
-    return out; // data.js rounds 는 이미 최신 회차 우선
-  })();
+  /* roundsData 는 composeData() 가 D.rounds 에서 만들어 둔다 (최신 회차 우선). */
 
   function winRowHtml(x) {
+    var isManual = !!manualSet[x.r];
     var count = x.w > 0 ? '1등 ' + x.w + '명' : '1등 없음';
     var prize = (x.w > 0 && x.p > 0)
       ? '1인당 ' + formatWon(x.p)
       : '1등 당첨자 없음 · 다음 회차로 이월';
     var balls = '';
     for (var i = 0; i < x.n.length; i++) balls += ballHtml(x.n[i]);
-    return '<li class="win-row">' +
+    return '<li class="win-row' + (isManual ? ' is-manual' : '') + '">' +
       '<div class="win-top">' +
         '<span class="win-round">' + x.r + '회</span>' +
+        (isManual ? '<span class="win-badge-manual">수동</span>' : '') +
         '<span class="win-date">' + escapeHtml(x.d) + '</span>' +
         '<span class="win-count">' + count + '</span>' +
       '</div>' +
@@ -2913,11 +3327,13 @@
   /* 모달이 열려 있는 동안 히스토리 엔트리를 하나 쌓아 두어, 뒤로가기(버튼/제스처)로
      앱이 꺼지거나 페이지를 벗어나지 않고 모달만 닫히게 한다. */
   var modalHistoryEntry = false;
+  var currentModalKey = null;
 
   function openModal(key, opener) {
     var cfg = MODALS[key];
     if (!cfg) return;
     lastFocused = opener || document.activeElement;
+    currentModalKey = key;
     modalTitle.textContent = cfg.title;
     modalBody.textContent = '';
     modalBody.scrollTop = 0;
@@ -2933,11 +3349,21 @@
     }
   }
 
+  /* 데이터(자동 업데이트·수동 회차)가 바뀌면 열려 있는 역대 당첨자 목록을 다시 그린다. */
+  function refreshWinnersModal() {
+    if (currentModalKey === 'winners' && !modalLayer.hidden) {
+      modalBody.textContent = '';
+      modalBody.scrollTop = 0;
+      buildWinnersModal(modalBody);
+    }
+  }
+
   /* fromPopState === true: 뒤로가기로 히스토리 엔트리가 이미 빠진 상태이므로 history.back() 을 부르지 않는다.
      (버튼·스크림·ESC 는 이벤트 객체를 인자로 넘기므로 반드시 === true 로만 판별) */
   function closeModal(fromPopState) {
     if (modalLayer.hidden) return;
     modalLayer.hidden = true;
+    currentModalKey = null;
     document.body.classList.remove('modal-open');
     modalBody.textContent = '';
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
@@ -3042,6 +3468,293 @@
     body.appendChild(el('p', 'm-foot', '3연번 제외는 당첨금 분산 방지 필터에 포함돼요. 두 필터는 추천 조합 탭에서 각각 켜고 끌 수 있어요.'));
   }
 
+  /* ---------- 수동 회차 직접 추가 (역대 당첨자 모달 안) ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function isoFromDate(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function addDaysIso(iso, days) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    var base = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date();
+    base.setDate(base.getDate() + (days || 0));
+    return isoFromDate(base);
+  }
+
+  function buildManualSection(body) {
+    var sec = el('section', 'm-sec manual-sec');
+    var head = el('div', 'manual-head');
+    var toggle = el('button', 'btn soft manual-toggle', '+ 회차 직접 추가');
+    toggle.type = 'button';
+    toggle.id = 'manualToggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', 'manualFormBox');
+    head.appendChild(toggle);
+    var clearAll = null;
+    if (manualRounds.length > 0) {
+      clearAll = el('button', 'btn soft manual-clear', '수동 입력 지우기');
+      clearAll.type = 'button';
+      clearAll.id = 'manualClearAll';
+      head.appendChild(clearAll);
+    }
+    sec.appendChild(head);
+
+    var box = el('div', 'manual-box');
+    box.id = 'manualFormBox';
+    box.hidden = true;
+
+    box.appendChild(el('p', 'm-foot',
+      '오프라인일 때 직접 최신 회차를 넣어 둘 수 있어요. 1~45 숫자 6개와 보너스 1개를 입력하세요.'));
+
+    var roundField = el('label', 'manual-field');
+    roundField.appendChild(el('span', 'manual-label', '회차 번호'));
+    var roundInput = el('input', 'manual-input');
+    roundInput.id = 'manualRound';
+    roundInput.type = 'text';
+    roundInput.setAttribute('inputmode', 'numeric');
+    roundInput.setAttribute('autocomplete', 'off');
+    roundInput.value = String(D.latestRound + 1);
+    roundField.appendChild(roundInput);
+    box.appendChild(roundField);
+
+    var dateField = el('label', 'manual-field');
+    dateField.appendChild(el('span', 'manual-label', '추첨일 (선택)'));
+    var dateInput = el('input', 'manual-input');
+    dateInput.id = 'manualDate';
+    dateInput.type = 'date';
+    dateInput.value = addDaysIso(D.latestDate, 7);
+    dateField.appendChild(dateInput);
+    box.appendChild(dateField);
+
+    var numsField = el('div', 'manual-field');
+    numsField.appendChild(el('span', 'manual-label', '당첨번호 6개 + 보너스 1개'));
+    var numsRow = el('div', 'manual-nums');
+    var numInputs = [];
+    var bonusInput = el('input', 'manual-num manual-num-bonus');
+    for (var i = 0; i < 6; i++) {
+      (function (idx) {
+        var inp = el('input', 'manual-num');
+        inp.type = 'text';
+        inp.setAttribute('inputmode', 'numeric');
+        inp.setAttribute('maxlength', '2');
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('aria-label', '당첨번호 ' + (idx + 1));
+        inp.addEventListener('input', function () {
+          var v = String(inp.value || '').replace(/[^0-9]/g, '');
+          if (v !== inp.value) inp.value = v;
+          if (v.length >= 2 || (v.length === 1 && Number(v) >= 5)) {
+            var next = (idx < 5) ? numInputs[idx + 1] : bonusInput;
+            if (next) { try { next.focus(); } catch (e) {} }
+          }
+        });
+        numInputs.push(inp);
+        numsRow.appendChild(inp);
+      })(i);
+    }
+    numsRow.appendChild(el('span', 'manual-plus', '+'));
+    bonusInput.type = 'text';
+    bonusInput.setAttribute('inputmode', 'numeric');
+    bonusInput.setAttribute('maxlength', '2');
+    bonusInput.setAttribute('autocomplete', 'off');
+    bonusInput.setAttribute('aria-label', '보너스 번호');
+    bonusInput.addEventListener('input', function () {
+      var v = String(bonusInput.value || '').replace(/[^0-9]/g, '');
+      if (v !== bonusInput.value) bonusInput.value = v;
+    });
+    numsRow.appendChild(bonusInput);
+    numsField.appendChild(numsRow);
+    box.appendChild(numsField);
+
+    var winRow = el('div', 'manual-win-row');
+    var wField = el('label', 'manual-field');
+    wField.appendChild(el('span', 'manual-label', '1등 당첨자 수 (선택)'));
+    var wInput = el('input', 'manual-input');
+    wInput.id = 'manualWinners';
+    wInput.type = 'text';
+    wInput.setAttribute('inputmode', 'numeric');
+    wInput.setAttribute('autocomplete', 'off');
+    wInput.setAttribute('placeholder', '비우면 0명');
+    wField.appendChild(wInput);
+    winRow.appendChild(wField);
+
+    var pField = el('label', 'manual-field');
+    pField.appendChild(el('span', 'manual-label', '1인당 당첨금 원 (선택)'));
+    var pInput = el('input', 'manual-input');
+    pInput.id = 'manualPrize';
+    pInput.type = 'text';
+    pInput.setAttribute('inputmode', 'numeric');
+    pInput.setAttribute('autocomplete', 'off');
+    pInput.setAttribute('placeholder', '비우면 0원');
+    pField.appendChild(pInput);
+    winRow.appendChild(pField);
+    box.appendChild(winRow);
+
+    var errEl = el('p', 'manual-error');
+    errEl.id = 'manualError';
+    errEl.setAttribute('role', 'alert');
+    errEl.hidden = true;
+    box.appendChild(errEl);
+
+    var actions = el('div', 'manual-actions');
+    var saveBtn = el('button', 'btn key manual-save', '추가 저장');
+    saveBtn.type = 'button';
+    saveBtn.id = 'manualSave';
+    var cancelBtn = el('button', 'btn soft', '닫기');
+    cancelBtn.type = 'button';
+    cancelBtn.id = 'manualCancel';
+    actions.appendChild(saveBtn);
+    actions.appendChild(cancelBtn);
+    box.appendChild(actions);
+
+    if (manualRounds.length > 0) {
+      var list = el('ul', 'manual-list');
+      list.id = 'manualList';
+      manualRounds.slice().sort(function (a, b) { return b.r - a.r; }).forEach(function (m) {
+        var li = el('li', 'manual-list-row');
+        li.appendChild(el('span', 'manual-list-round', m.r + '회'));
+        li.appendChild(el('span', 'manual-list-date', m.d || ''));
+        li.appendChild(el('span', 'manual-list-nums', m.n.join(', ') + ' + ' + m.b));
+        var editBtn = el('button', 'btn soft manual-mini', '수정');
+        editBtn.type = 'button';
+        editBtn.setAttribute('aria-label', m.r + '회 수동 입력 수정');
+        editBtn.addEventListener('click', function () { fillForm(m); });
+        var delBtn = el('button', 'btn soft manual-mini', '삭제');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', m.r + '회 수동 입력 삭제');
+        delBtn.addEventListener('click', function () { deleteManualRound(m.r); });
+        li.appendChild(editBtn);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+      sec.appendChild(list);
+    }
+
+    sec.appendChild(box);
+    body.appendChild(sec);
+    function showError(msg) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+    function clearError() {
+      errEl.textContent = '';
+      errEl.hidden = true;
+    }
+    function setBoxOpen(open) {
+      box.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.textContent = open ? '회차 직접 추가 닫기' : '+ 회차 직접 추가';
+    }
+    function syncSaveLabel() {
+      var r = parseInt(String(roundInput.value || '').trim(), 10);
+      var exists = manualRounds.some(function (m) { return m.r === r; });
+      saveBtn.textContent = exists ? '수정 저장' : '추가 저장';
+    }
+    function fillForm(m) {
+      setBoxOpen(true);
+      roundInput.value = String(m.r);
+      dateInput.value = m.d || '';
+      for (var k = 0; k < 6; k++) numInputs[k].value = String(m.n[k]);
+      bonusInput.value = String(m.b);
+      wInput.value = m.w ? String(m.w) : '';
+      pInput.value = m.p ? String(m.p) : '';
+      syncSaveLabel();
+      clearError();
+      try { roundInput.focus(); } catch (e) {}
+    }
+    function deleteManualRound(r) {
+      manualRounds = manualRounds.filter(function (m) { return m.r !== r; });
+      persistManualRounds();
+      var prevRound = D.latestRound;
+      composeData();
+      refreshAfterDataChange(prevRound);
+      showToast('제' + r + '회 수동 회차를 삭제했어요');
+    }
+    function collectInput() {
+      var rText = String(roundInput.value || '').trim();
+      if (!/^\d+$/.test(rText)) return { error: '회차 번호를 숫자로 넣어 주세요.' };
+      var r = parseInt(rText, 10);
+      if (r < 1 || r > 9999) return { error: '회차 번호는 1~9999 사이 숫자로 넣어 주세요.' };
+      if (r <= officialData.latestRound) {
+        return { error: '제' + r + '회는 이미 공식 데이터에 있어요. ' + (officialData.latestRound + 1) + '회 이상만 직접 넣을 수 있어요.' };
+      }
+      var vals = [];
+      for (var i = 0; i < 6; i++) {
+        var t = String(numInputs[i].value || '').trim();
+        if (!/^\d+$/.test(t)) return { error: (i + 1) + '번째 당첨번호를 1~45 숫자로 넣어 주세요.' };
+        var n = parseInt(t, 10);
+        if (n < 1 || n > 45) return { error: (i + 1) + '번째 당첨번호 ' + n + '은 1~45 범위를 벗어났어요.' };
+        if (vals.indexOf(n) !== -1) return { error: '당첨번호와 보너스 번호는 겹칠 수 없어요. ' + n + '번이 중복됐어요.' };
+        vals.push(n);
+      }
+      var bt = String(bonusInput.value || '').trim();
+      if (!/^\d+$/.test(bt)) return { error: '보너스 번호를 1~45 숫자로 넣어 주세요.' };
+      var b = parseInt(bt, 10);
+      if (b < 1 || b > 45) return { error: '보너스 번호 ' + b + '은 1~45 범위를 벗어났어요.' };
+      if (vals.indexOf(b) !== -1) return { error: '당첨번호와 보너스 번호는 겹칠 수 없어요. ' + b + '번이 중복됐어요.' };
+      var d = String(dateInput.value || '').trim();
+      if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { error: '추첨일은 YYYY-MM-DD 형식으로 넣어 주세요.' };
+      var wText = String(wInput.value || '').replace(/[,\s]/g, '');
+      var w = 0;
+      if (wText) {
+        if (!/^\d+$/.test(wText)) return { error: '1등 당첨자 수는 숫자로 넣어 주세요.' };
+        w = parseInt(wText, 10);
+      }
+      var pText = String(pInput.value || '').replace(/[,\s]/g, '');
+      var p = 0;
+      if (pText) {
+        if (!/^\d+$/.test(pText)) return { error: '1인당 당첨금은 숫자(원)로 넣어 주세요.' };
+        p = parseInt(pText, 10);
+      }
+      vals.sort(function (a, c) { return a - c; });
+      return { round: { r: r, d: d, w: w, p: p, n: vals, b: b } };
+    }
+    function saveManualInput() {
+      clearError();
+      var res = collectInput();
+      if (res.error) { showError(res.error); return; }
+      var rec = res.round;
+      var existed = manualRounds.some(function (m) { return m.r === rec.r; });
+      manualRounds = manualRounds.filter(function (m) { return m.r !== rec.r; });
+      manualRounds.push(rec);
+      manualRounds.sort(function (a, b) { return a.r - b.r; });
+      persistManualRounds();
+      var prevRound = D.latestRound;
+      composeData();
+      refreshAfterDataChange(prevRound);
+      showToast('제' + rec.r + '회 수동 회차를 ' + (existed ? '수정했어요' : '추가했어요'));
+    }
+
+    toggle.addEventListener('click', function () {
+      var open = box.hidden;
+      setBoxOpen(open);
+      if (open) {
+        clearError();
+        syncSaveLabel();
+        try { roundInput.focus(); } catch (e) {}
+      }
+    });
+    cancelBtn.addEventListener('click', function () { setBoxOpen(false); });
+    saveBtn.addEventListener('click', saveManualInput);
+    roundInput.addEventListener('input', function () {
+      var v = String(roundInput.value || '').replace(/[^0-9]/g, '');
+      if (v !== roundInput.value) roundInput.value = v;
+      syncSaveLabel();
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveManualInput(); }
+    });
+    if (clearAll) {
+      clearAll.addEventListener('click', function () {
+        if (!manualRounds.length) return;
+        manualRounds = [];
+        persistManualRounds();
+        var prevRound = D.latestRound;
+        composeData();
+        refreshAfterDataChange(prevRound);
+        showToast('수동 회차를 모두 지웠어요');
+      });
+    }
+  }
+
   function buildWinnersModal(body) {
     if (!roundsData.length) {
       body.appendChild(el('p', 'm-intro', '역대 당첨자 데이터를 불러오지 못했어요.'));
@@ -3068,6 +3781,7 @@
       summary.appendChild(chip);
     });
     body.appendChild(summary);
+    buildManualSection(body);
 
     var search = el('div', 'win-search');
     search.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>';
@@ -3269,6 +3983,7 @@
   if (feedbackMailEl) feedbackMailEl.addEventListener('click', onFeedbackMailClick);
 
   /* ---------- 초기화 ---------- */
+  bootData();            // 내장 data.js → 캐시 → 수동 회차 병합 (온라인 반영은 첫 렌더 뒤 비동기)
   renderHeader();
   loadFilters();
   loadFixed();
@@ -3280,6 +3995,7 @@
   renderFixedUI();
   renderFixedNotice();
   renderStats();
+  fetchLatestOfficialData();   // GitHub Pages data.json 자동 업데이트 (실패·오프라인은 조용히 유지)
 
   document.getElementById('filterSpread').addEventListener('click', function () { toggleFilter('spread'); });
   document.getElementById('filterBalance').addEventListener('click', function () { toggleFilter('balance'); });

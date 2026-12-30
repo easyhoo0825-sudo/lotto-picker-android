@@ -3,12 +3,15 @@
 
 동행복권 공식 당첨 결과 API에서 전체 회차를 받아
 1~45번 통계와 회차별 1등 당첨자 명수·1인당 당첨금(rounds)을 정리하고
-www/data.js 를 다시 쓴다.
+아래 두 파일을 동시에 다시 쓴다.
+  * www/data.js  — 앱에 내장되는 오프라인 기본 데이터 (window.LOTTO_DATA = {...};)
+  * data.json    — GitHub Pages(https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json)
+                   로 공개되는 순수 JSON. 앱이 시작 시 fetch 해서 자동 업데이트한다.
 (mini-apps/lotto-picker/update_data.py 와 같은 수집·계산 로직이며,
- 이 저장소에서는 www/data.js 하나만 갱신하도록 독립 실행 가능하게 정리했다.)
+ 이 저장소에서는 위 두 파일을 함께 갱신하도록 독립 실행 가능하게 정리했다.)
 
 사용법:
-    python3 scripts/update_data.py --fetch           # 공식 API에서 받아 www/data.js 갱신
+    python3 scripts/update_data.py --fetch           # 공식 API에서 받아 www/data.js + data.json 갱신
     python3 scripts/update_data.py --json file.json  # 미리 받아 둔 공식 JSON으로 갱신
     python3 scripts/update_data.py --fetch --csv downloads/lotto_stats.csv  # CSV도 함께 저장
 
@@ -27,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_JS_PATH = ROOT / "www" / "data.js"
+DATA_JSON_PATH = ROOT / "data.json"
 
 API_URL = "https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do?srchLtEpsd=all"
 KST = timezone(timedelta(hours=9))
@@ -171,7 +175,7 @@ def write_csv(stats: dict, csv_path: Path) -> None:
     os.replace(tmp, csv_path)
 
 
-def write_data_js(stats: dict, rounds: list[dict], path: Path) -> None:
+def build_payload(stats: dict, rounds: list[dict]) -> dict:
     # rounds 는 최신 회차 우선, 컴팩트한 짧은 키로 저장한다.
     #   r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), n=당첨번호 6개, b=보너스
     rounds_out = [
@@ -185,7 +189,7 @@ def write_data_js(stats: dict, rounds: list[dict], path: Path) -> None:
         }
         for r in reversed(rounds)
     ]
-    payload = {
+    return {
         "latestRound": stats["latestRound"],
         "latestDate": stats["latestDate"],
         "latestNumbers": stats["latestNumbers"],
@@ -193,6 +197,9 @@ def write_data_js(stats: dict, rounds: list[dict], path: Path) -> None:
         "stats": stats["stats"],
         "rounds": rounds_out,
     }
+
+
+def write_data_js(payload: dict, path: Path) -> None:
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     js = (
         "// 자동 생성 파일: android-lotto-app/scripts/update_data.py\n"
@@ -203,11 +210,18 @@ def write_data_js(stats: dict, rounds: list[dict], path: Path) -> None:
     atomic_write(path, js.encode("utf-8"))
 
 
+def write_data_json(payload: dict, path: Path) -> None:
+    """GitHub Pages 에서 앱이 fetch 하는 순수 JSON (window.LOTTO_DATA 와 같은 객체)."""
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    atomic_write(path, (body + "\n").encode("utf-8"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="로또 번호 추천기 데이터 갱신")
     parser.add_argument("--fetch", action="store_true", help="동행복권 공식 API에서 받아 갱신")
     parser.add_argument("--json", type=Path, help="미리 받아 둔 공식 JSON 파일로 갱신")
-    parser.add_argument("--out", type=Path, default=DATA_JS_PATH, help="출력 data.js 경로")
+    parser.add_argument("--out", type=Path, default=DATA_JS_PATH, help="출력 data.js 경로 (www/data.js)")
+    parser.add_argument("--out-json", type=Path, default=DATA_JSON_PATH, help="출력 data.json 경로 (GitHub Pages 루트)")
     parser.add_argument("--csv", type=Path, help="통계 CSV 도 함께 저장")
     args = parser.parse_args()
 
@@ -226,7 +240,9 @@ def main() -> int:
         return 1
 
     stats = compute_stats(rounds)
-    write_data_js(stats, rounds, args.out)
+    payload = build_payload(stats, rounds)
+    write_data_js(payload, args.out)
+    write_data_json(payload, args.out_json)
     if args.csv is not None:
         write_csv(stats, args.csv)
 
@@ -235,6 +251,7 @@ def main() -> int:
     print(f"[완료] 기준 회차: {stats['latestRound']}회 ({stats['latestDate']})")
     print(f"[완료] 최신 당첨번호: {', '.join(map(str, stats['latestNumbers']))} + 보너스 {stats['latestBonus']}")
     print(f"[완료] 생성: {args.out} (1~45번 {len(stats['stats'])}개, 역대 당첨자 {len(rounds)}회차)")
+    print(f"[완료] 생성: {args.out_json} (GitHub Pages 자동 업데이트용 JSON)")
     print(f"[완료] 최신 1등: {latest.get('winners', 0)}명 · 1인당 {latest.get('prize', 0):,}원")
     print(f"[완료] 실행 시각: {now}")
     return 0

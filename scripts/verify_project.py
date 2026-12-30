@@ -43,8 +43,10 @@ def main() -> int:
     check('src="data.js"' in html, "www/index.html: data.js 로드", "www/index.html: data.js 로드 누락")
     check("assets/hero-bg.jpg" in html, "www/index.html: 히어로 배경 로컬 참조", "www/index.html: 히어로 배경 참조 누락")
     check((ROOT / "www" / "assets" / "hero-bg.jpg").is_file(), "www/assets/hero-bg.jpg 존재", "www/assets/hero-bg.jpg 없음")
-    check("http://" not in html.replace("http://www.w3.org", "") and "https://" not in html,
-          "www/index.html: 외부 네트워크 URL 없음", "www/index.html: 외부 URL 존재")
+    ext_html = html.replace("http://www.w3.org", "").replace(
+        "https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json", "")
+    check("http://" not in ext_html and "https://" not in ext_html,
+          "www/index.html: 외부 URL 은 허용된 Pages data.json 하나뿐", "www/index.html: 허용 외 외부 URL 존재")
 
     # ---- 1.0.1: 인트로 · 상단 안전영역 · 브랜드 -------------------------
     check('viewport-fit=cover' in html, "www/index.html: viewport-fit=cover", "www/index.html: viewport-fit=cover 누락")
@@ -68,8 +70,33 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 3" in gradle and 'versionName "1.0.2"' in gradle,
-          "build.gradle: versionCode 3 / versionName 1.0.2", "build.gradle: 버전 1.0.2 아님")
+    check("versionCode 4" in gradle and 'versionName "1.0.3"' in gradle,
+          "build.gradle: versionCode 4 / versionName 1.0.3", "build.gradle: 버전 1.0.3 아님")
+
+    # ---- 1.0.3: 자동 업데이트(data.json) · 수동 회차 추가 -----------------
+    check("https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json" in html,
+          "www/index.html: data.json 자동 업데이트 URL", "www/index.html: data.json URL 누락")
+    check("seven_orbit_lotto_data_cache_v1" in html and "seven_orbit_manual_rounds_v1" in html,
+          "www/index.html: 자동 업데이트 캐시·수동 회차 저장 키", "www/index.html: 저장 키 누락")
+    check("fetch(" in html and "AbortController" in html and "sanitizeOfficial" in html,
+          "www/index.html: 순수 JSON fetch + 스키마 검증 + 타임아웃", "www/index.html: 자동 업데이트 로직 누락")
+    check("computeStatsFromRounds" in html and "manualSet" in html and "+ 회차 직접 추가" in html,
+          "www/index.html: 수동 회차 병합·통계 재계산·입력 UI", "www/index.html: 수동 회차 기능 누락")
+    check("eval(" not in html and "new Function" not in html,
+          "www/index.html: 외부 실행 코드 없음(eval/new Function 미사용)", "www/index.html: eval/new Function 사용")
+    data_json_path = ROOT / "data.json"
+    if not data_json_path.is_file():
+        errors.append("data.json 없음 (scripts/update_data.py --fetch 로 생성)")
+    else:
+        try:
+            dj = json.loads(data_json_path.read_text(encoding="utf-8"))
+            check(isinstance(dj.get("rounds"), list) and dj["rounds"][0]["r"] == dj.get("latestRound"),
+                  f"data.json: latestRound {dj.get('latestRound')} · rounds {len(dj.get('rounds', []))}회차 정상",
+                  "data.json: rounds/latestRound 구조 이상")
+            check(isinstance(dj.get("stats"), list) and len(dj["stats"]) == 45,
+                  "data.json: 1~45번 통계 45개", "data.json: stats 구조 이상")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"data.json 파싱 실패 — {exc}")
 
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
@@ -92,7 +119,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.2", "package.json: version 1.0.2", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.3", "package.json: version 1.0.3", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
