@@ -70,8 +70,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 7" in gradle and 'versionName "1.0.6"' in gradle,
-          "build.gradle: versionCode 7 / versionName 1.0.6", "build.gradle: 버전 1.0.6 아님")
+    check("versionCode 8" in gradle and 'versionName "1.0.7"' in gradle,
+          "build.gradle: versionCode 8 / versionName 1.0.7", "build.gradle: 버전 1.0.7 아님")
 
     # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
@@ -166,6 +166,10 @@ def main() -> int:
     check("seven_orbit_win_history_v1" in html and "function renderWinHistory" in html
           and "미수령만" in html and "교환완료" in html and "모아 둔 당첨금 합계" in html,
           "www/index.html: 당첨 기록장(미수령·교환완료·미수령 필터)", "www/index.html: 당첨 기록장 누락")
+    check("직전 번호 다시 보기" in html and "lotto_last_draw_v1" in html and "lotto_prev_draw_v1" in html
+          and "function recordDraw" in html and "prevDrawBtn" in html,
+          "www/index.html: 직전 번호 다시 보기(번호 6개+보너스·시각 로컬 저장)",
+          "www/index.html: 직전 번호 다시 보기 누락")
     check("lotto_bought_weeks" in html and "이번 주 샀어요" in html and "이번 주 안 산 주" in html,
           "www/index.html: 이번 주 '샀어요' 체크", "www/index.html: '샀어요' 체크 누락")
     reminder_receiver = (java_dir / "ReminderReceiver.java").read_text(encoding="utf-8")
@@ -199,7 +203,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.6", "package.json: version 1.0.6", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.7", "package.json: version 1.0.7", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -275,7 +279,7 @@ def main() -> int:
 
     check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
-    check("1.0.6" in listing, "store_listing.md: 버전 1.0.6 표기", "store_listing.md: 버전 1.0.6 표기 누락")
+    check("1.0.7" in listing, "store_listing.md: 버전 1.0.7 표기", "store_listing.md: 버전 1.0.7 표기 누락")
     check("인앱 결제 없음" in listing, "store_listing.md: '무료 · 인앱 결제 없음' 표기", "store_listing.md: 무료 표기 누락")
     shots_dir = ROOT / "store" / "screenshots"
     shot_names = ["01_random.png", "02_saved.png", "03_history.png", "04_winbook.png",
