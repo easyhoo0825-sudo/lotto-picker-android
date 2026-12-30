@@ -1518,6 +1518,68 @@
     text-align: center;
     line-height: 1.5;
   }
+  .saved-caption {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .saved-round-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .saved-round-label {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .saved-round-input {
+    flex: 1 1 80px;
+    min-width: 0;
+    width: auto;
+    min-height: 40px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .saved-round-row .btn.soft {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .saved-result {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+  }
+  .rank-badge {
+    flex: none;
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.5;
+    color: #111214;
+    background: var(--fill);
+  }
+  .rank-badge.r1 { background: #FBC400; }
+  .rank-badge.r2 { background: #69C8F2; }
+  .rank-badge.r3 { background: #FF7272; }
+  .rank-badge.r4 { background: #9CA3AF; }
+  .rank-badge.r5 { background: #B0D840; }
+  .rank-badge.r0 { background: var(--card); color: var(--quiet); }
+  .saved-result-text {
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.45;
+  }
   .saved-list {
     display: flex;
     flex-direction: column;
@@ -1729,6 +1791,13 @@
       <div class="card-head">
         <h2 id="savedTitle">내 번호 저장함</h2>
         <p class="sub">추천 조합이나 직접 고른 번호를 이름 붙여 저장해 둘 수 있어요.</p>
+      </div>
+      <p class="saved-caption" id="savedCaption" role="status">최신 회차 기준 자동 대조</p>
+      <div class="saved-round-row" role="group" aria-label="대조 회차 선택">
+        <label class="saved-round-label" for="savedRoundInput">대조 회차</label>
+        <input class="manual-input saved-round-input" id="savedRoundInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="최신 회차">
+        <button class="btn soft" id="savedRoundApply" type="button">대조</button>
+        <button class="btn soft" id="savedRoundLatest" type="button">최신</button>
       </div>
       <ul class="saved-list" id="savedList"></ul>
       <p class="saved-empty" id="savedEmpty">아직 저장한 번호가 없어요. 추천 조합의 ‘저장’ 버튼을 누르거나 아래에 직접 입력해 보세요.</p>
@@ -2206,6 +2275,8 @@
   var HOT_POOL = [];
   var COLD_POOL = [];
   var roundsData = [];
+  var roundMap = {};        // 회차 번호 → 회차 레코드 (당첨 대조용)
+  var checkRoundNo = null;  // 저장 번호를 대조할 회차 (null이면 최신 회차)
   var officialData = D;      // 현재 기준 공식 데이터 (내장 → 캐시 → 온라인)
   var manualRounds = [];     // 저장된 수동 회차 목록
   var manualSet = {};        // 이번 데이터에 실제로 반영된 수동 회차 번호 맵 { r: true }
@@ -2410,6 +2481,8 @@
       return a.mainCount - b.mainCount || a.no - b.no;
     }).slice(0, 18).map(function (s) { return s.no; });
     roundsData = buildRoundsData(D.rounds);
+    roundMap = {};
+    for (var ri = 0; ri < roundsData.length; ri++) roundMap[roundsData[ri].r] = roundsData[ri];
   }
 
   /* 시작 시 캐시 우선 적용: 내장 데이터보다 최신 회차 캐시가 있으면 먼저 사용 */
@@ -2476,6 +2549,7 @@
     }
     renderStats();
     refreshWinnersModal();
+    if (checkRoundNo !== null && !roundMap[checkRoundNo]) checkRoundNo = null;
     renderSavedList();
   }
 
@@ -3548,6 +3622,20 @@
     var list = document.getElementById('savedList');
     var empty = document.getElementById('savedEmpty');
     if (!list) return;
+    var rec = getCheckRound();
+    var caption = document.getElementById('savedCaption');
+    if (caption) {
+      if (checkRoundNo === null) {
+        caption.textContent = rec
+          ? '최신 회차 기준 자동 대조 · 제' + rec.r + '회' + (rec.d ? ' (' + rec.d + ')' : '') + ' 당첨번호와 비교해요'
+          : '최신 회차 기준 자동 대조';
+      } else if (rec) {
+        caption.textContent = '제' + rec.r + '회' + (rec.d ? ' (' + rec.d + ')' : '') +
+          ' 기준 대조 · 최신 회차로 돌아가려면 ‘최신’ 버튼';
+      }
+    }
+    var roundInput = document.getElementById('savedRoundInput');
+    if (roundInput) roundInput.setAttribute('placeholder', '최신 ' + D.latestRound);
     list.textContent = '';
     if (!savedSets.length) {
       if (empty) empty.hidden = false;
@@ -3573,9 +3661,92 @@
       item.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
       li.appendChild(balls);
 
+      var jug = rec ? judgeNumbers(item.nums, rec) : null;
+      if (jug) li.appendChild(gradeRowEl(jug, rec));
+
       if (item.created) li.appendChild(el('div', 'saved-date', '저장일 ' + item.created));
       list.appendChild(li);
     });
+  }
+
+  /* ---------- 당첨 대조 (순수 로직) ----------
+   * pick: 번호 6개 배열, win: { r, d, n:[6], b, p, w } 회차 레코드.
+   * 6개=1등, 5개+보너스=2등, 5개=3등, 4개=4등, 3개=5등, 그 외=낙첨(0). */
+  function judgeNumbers(pick, win) {
+    if (!Array.isArray(pick) || pick.length !== 6) return null;
+    if (!win || !Array.isArray(win.n) || win.n.length !== 6) return null;
+    var matched = 0;
+    for (var i = 0; i < pick.length; i++) {
+      if (win.n.indexOf(pick[i]) !== -1) matched++;
+    }
+    var bonusHit = typeof win.b === 'number' && pick.indexOf(win.b) !== -1;
+    var rank = 0;
+    if (matched === 6) rank = 1;
+    else if (matched === 5 && bonusHit) rank = 2;
+    else if (matched === 5) rank = 3;
+    else if (matched === 4) rank = 4;
+    else if (matched === 3) rank = 5;
+    return { matched: matched, bonusHit: bonusHit, rank: rank };
+  }
+  function rankLabel(rank) {
+    return (rank >= 1 && rank <= 5) ? rank + '등' : '낙첨';
+  }
+  function gradeDetailText(jug, rec) {
+    if (!jug) return '';
+    if (jug.rank === 0) return jug.matched + '개 일치 · 낙첨';
+    var txt = jug.matched + '개 일치' + (jug.bonusHit ? ' + 보너스' : '') + ' → ' + jug.rank + '등';
+    if (jug.rank === 1 && rec && rec.p > 0) txt += ' · 1인당 ' + formatWon(rec.p) + ' (세전)';
+    else if (jug.rank === 4) txt += ' · 50,000원';
+    else if (jug.rank === 5) txt += ' · 5,000원';
+    return txt;
+  }
+  function getCheckRound() {
+    if (checkRoundNo !== null && roundMap[checkRoundNo]) return roundMap[checkRoundNo];
+    return roundMap[D.latestRound] || null;
+  }
+  function gradeRowEl(jug, rec) {
+    var row = el('div', 'saved-result');
+    row.appendChild(el('span', 'rank-badge r' + jug.rank, rankLabel(jug.rank)));
+    row.appendChild(el('span', 'saved-result-text', gradeDetailText(jug, rec)));
+    return row;
+  }
+  function applyCheckRound() {
+    var input = document.getElementById('savedRoundInput');
+    if (!input) return;
+    var digits = String(input.value || '').replace(/[^0-9]/g, '');
+    if (!digits) { resetCheckRound(); return; }
+    var r = parseInt(digits, 10);
+    if (!roundMap[r]) {
+      var minR = roundsData.length ? roundsData[roundsData.length - 1].r : 1;
+      showToast('제' + r + '회 데이터가 없어요. ' + minR + '~' + D.latestRound + '회 사이에서 골라 주세요');
+      return;
+    }
+    checkRoundNo = r;
+    input.value = String(r);
+    renderSavedList();
+    showToast('제' + r + '회 기준으로 대조했어요');
+  }
+  function resetCheckRound() {
+    checkRoundNo = null;
+    var input = document.getElementById('savedRoundInput');
+    if (input) input.value = '';
+    renderSavedList();
+  }
+  function bindRoundControls() {
+    var input = document.getElementById('savedRoundInput');
+    var applyBtn = document.getElementById('savedRoundApply');
+    var latestBtn = document.getElementById('savedRoundLatest');
+    if (applyBtn) applyBtn.addEventListener('click', applyCheckRound);
+    if (latestBtn) latestBtn.addEventListener('click', resetCheckRound);
+    if (input) {
+      input.addEventListener('input', function () {
+        var v = String(input.value || '').replace(/[^0-9]/g, '');
+        if (v !== input.value) input.value = v;
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); applyCheckRound(); }
+      });
+    }
   }
 
   /* 추천 조합 카드의 '저장' 버튼 → 이름을 붙이는 모달 */
@@ -4405,6 +4576,7 @@
   renderStats();
   savedSets = loadSaved();
   bindSavedForm();
+  bindRoundControls();
   renderSavedList();
   fetchLatestOfficialData();   // GitHub Pages data.json 자동 업데이트 (실패·오프라인은 조용히 유지)
 
