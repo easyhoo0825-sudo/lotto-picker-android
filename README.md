@@ -173,7 +173,7 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
   → 바뀐 경우에만 `chore(data): update lotto stats YYYY-MM-DD` 커밋·푸시 → `build-aab.yml` 을 `workflow_dispatch` 로 실행.
 - `rounds` 각 항목: `r`=회차, `d`=추첨일, `w`=1등 당첨자 수, `p`=1등 1인당 당첨금, `p2`=2등 1인당, `p3`=3등 1인당, `n`=당첨번호 6개, `b`=보너스 (4등 50,000원·5등 5,000원은 고정). `p2`·`p3` 는 1.0.9 토요일 결과 알림의 2·3등 당첨금과 1~3등 최근 10회 평균에 쓰인다.
 - 앱 시작 시 자동 업데이트(웹)와 **토요일 당첨 결과 알림(네이티브)** 모두 주간 워크플로가 매주 갱신하는 `www/data.js` 를 받는다(알림 엔진은 실패 시 GitHub Pages 루트 `data.json` 을 대체로 시도).
-  ※ `update-data.yml` 은 이 저장소 토큰(GitHub App)에 `workflows` 권한이 없어 수정·푸시할 수 없다. `data.json` 도 매주 커밋되게 하려면 `lotto-qa/update-data-workflow-datajson.patch` 를 워크플로 권한이 있는 쪽(지호 님)에서 적용하면 된다(알림은 그패치 없이도 `www/data.js` 로 동작).
+  ※ `update-data.yml` 은 이 저장소 토큰(GitHub App)에 `workflows` 권한이 없어 수정·푸시할 수 없다. `data.json` 도 매주 커밋되게 하려면 `lotto-qa/update-data-workflow-datajson.patch` 를 워크플로 권한이 있는 쪽(지호 님)에서 적용하면 된다(알림은 그 패치 없이도 `www/data.js` 로 동작).
 - 수동 실행: Actions 탭 → **Weekly Lotto Data Update** → Run workflow. 로컬에서는 `python3 scripts/update_data.py --fetch`.
 - 참고: GitHub 토큰으로 만든 push 는 다른 워크플로를 자동 트리거하지 않아, dispatch 를 명시해 두었습니다(`actions: write` 권한 사용).
   브랜치 보호 규칙으로 GitHub Actions 봇의 push 가 막혀 있으면 이 워크플로가 실패하니, `main` 에 봇 커밋을 허용하거나 PR 기반으로 바꾸세요.
