@@ -53,7 +53,7 @@
       setTimeout(function () { run(shot); }, 700);
     }, 900);
   };
-  app.src = '../../www/index.html?shot=' + encodeURIComponent(shot);
+  app.src = '../../www/index.html?shot=' + encodeURIComponent(shot) + '&cb=' + Date.now();
 
   function run(shot) {
     var w = app.contentWindow;
