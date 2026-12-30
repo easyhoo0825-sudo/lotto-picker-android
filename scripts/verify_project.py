@@ -276,6 +276,16 @@ def main() -> int:
     check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
     check("1.0.6" in listing, "store_listing.md: 버전 1.0.6 표기", "store_listing.md: 버전 1.0.6 표기 누락")
+    check("인앱 결제 없음" in listing, "store_listing.md: '무료 · 인앱 결제 없음' 표기", "store_listing.md: 무료 표기 누락")
+    shots_dir = ROOT / "store" / "screenshots"
+    shot_names = ["01_random.png", "02_saved.png", "03_history.png", "04_winbook.png",
+                  "05_qr.png", "06_calc.png", "07_remind.png", "08_bought.png"]
+    check(all((shots_dir / n).exists() for n in shot_names),
+          "store/screenshots: 스토어 스크린샷 8장", "store/screenshots: 스크린샷 파일 누락")
+    check((ROOT / "store" / "feature_graphic_1024x500_v1_0_6.png").exists(),
+          "store: 피처 그래픽 v1.0.6 (1024x500)", "store: 피처 그래픽 v1.0.6 누락")
+    check(not (ROOT / "store" / "shots-harness").exists() and not (ROOT / "store" / "_shots").exists(),
+          "store: 임시 촬영 하네스 제거됨", "store: 임시 촬영 하네스가 남아 있음")
 
     # ---- Android 네이티브 (edge-to-edge 인셋 + 뒤로가기) ------------------
     main_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "junipapa" / "lottopicker" / "MainActivity.java").read_text(encoding="utf-8")
