@@ -25,6 +25,7 @@ public class SevenOrbitWidgetProvider extends AppWidgetProvider {
     public static final String PREFS = "seven_orbit_widget";
     public static final String KEY_NAME = "name";
     public static final String KEY_NUMBERS = "numbers"; // "6,13,22,28,35,41" 또는 ""
+    public static final String KEY_BOUGHT = "bought_week"; // 이번 주 이미 샀어요(추첨 토요일 날짜 yyyy-MM-dd)
 
     // 1~10 노랑 / 11~20 파랑 / 21~30 빨강 / 31~40 회색 / 41~45 초록 (앱의 공 색과 같은 계열)
     private static final int[] BALL_BG = {
@@ -58,6 +59,9 @@ public class SevenOrbitWidgetProvider extends AppWidgetProvider {
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String name = sp.getString(KEY_NAME, "");
         String numbers = sp.getString(KEY_NUMBERS, "");
+        String boughtWeek = sp.getString(KEY_BOUGHT, "");
+        boolean boughtThisWeek = boughtWeek != null && !boughtWeek.isEmpty()
+                && boughtWeek.equals(ReminderScheduler.upcomingDrawDay());
 
         String[] parts = (numbers == null || numbers.isEmpty()) ? new String[0] : numbers.split(",");
         boolean hasData = parts.length == 6;
@@ -67,7 +71,9 @@ public class SevenOrbitWidgetProvider extends AppWidgetProvider {
         } else {
             views.setTextViewText(R.id.widget_name, hasData ? "내 번호" : "저장한 번호가 없어요");
         }
-        views.setTextViewText(R.id.widget_hint, hasData ? "탭하면 앱이 열려요" : "앱에서 번호를 저장해 보세요");
+        views.setTextViewText(R.id.widget_hint, boughtThisWeek
+                ? "이번 주 샀어요 ✓"
+                : (hasData ? "탭하면 앱이 열려요" : "앱에서 번호를 저장해 보세요"));
 
         for (int i = 0; i < BALL_IDS.length; i++) {
             int ballId = BALL_IDS[i];

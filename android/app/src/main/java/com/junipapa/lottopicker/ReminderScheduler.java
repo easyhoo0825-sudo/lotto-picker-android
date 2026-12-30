@@ -12,6 +12,7 @@ import org.json.JSONObject;
 
 import java.util.Calendar;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -30,7 +31,41 @@ public class ReminderScheduler {
     public static final String PREFS = "seven_orbit_reminders";
     public static final String KEY_JSON = "reminders_json";
     public static final String KEY_KEYS = "scheduled_keys";
+    public static final String KEY_BOUGHT = "bought_week"; // 이번 주에 이미 샀어요 표시(추첨 토요일 날짜 yyyy-MM-dd)
     public static final String ACTION_REMIND = "com.junipapa.lottopicker.action.LOTTO_REMINDER";
+
+    /** 이번 주 추첨일(다가오는 토요일 20:35 이전이면 오늘, 지난 뒤면 다음 주)의 날짜 yyyy-MM-dd. */
+    public static String upcomingDrawDay() {
+        Calendar now = Calendar.getInstance();
+        int dow = now.get(Calendar.DAY_OF_WEEK); // 1=일 … 7=토
+        int daysToSat = (Calendar.SATURDAY - dow + 7) % 7;
+        Calendar sat = (Calendar) now.clone();
+        sat.add(Calendar.DAY_OF_MONTH, daysToSat);
+        sat.set(Calendar.HOUR_OF_DAY, 20);
+        sat.set(Calendar.MINUTE, 35);
+        sat.set(Calendar.SECOND, 0);
+        sat.set(Calendar.MILLISECOND, 0);
+        if (!sat.after(now)) {
+            sat.add(Calendar.DAY_OF_MONTH, 7);
+        }
+        return String.format(Locale.US, "%04d-%02d-%02d",
+                sat.get(Calendar.YEAR), sat.get(Calendar.MONTH) + 1, sat.get(Calendar.DAY_OF_MONTH));
+    }
+
+    /** yyyy-MM-dd 다음 날 00:00 의 밀리초 (그 날까지는 이번 주로 본다). */
+    private static long startOfNextDayMillis(String ymd) {
+        if (ymd == null) return 0;
+        String[] p = ymd.split("-");
+        if (p.length != 3) return 0;
+        try {
+            Calendar c = Calendar.getInstance();
+            c.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]) + 1, 0, 0, 0);
+            c.set(Calendar.MILLISECOND, 0);
+            return c.getTimeInMillis();
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
     public static void saveAndSchedule(Context context, String remindersJson) {
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -83,6 +118,13 @@ public class ReminderScheduler {
         boolean exact = canScheduleExact(context);
         long now = System.currentTimeMillis();
 
+        // 이번 주를 이미 “샀어요”로 표시했으면 이번 주 남은 알림은 모두 끄고 다음 주부터 다시 울린다.
+        String boughtWeek = sp.getString(KEY_BOUGHT, "");
+        long boughtCutoff = 0;
+        if (boughtWeek != null && boughtWeek.equals(upcomingDrawDay())) {
+            boughtCutoff = startOfNextDayMillis(boughtWeek);
+        }
+
         JSONArray arr;
         try {
             arr = new JSONArray(sp.getString(KEY_JSON, "[]"));
@@ -119,6 +161,7 @@ public class ReminderScheduler {
                         intent,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 long triggerAt = nextTrigger(calDay, hm[0], hm[1], now);
+                if (boughtCutoff > 0 && triggerAt < boughtCutoff) continue; // 이번 주는 샀어요 → 남은 알림 끄기
                 if (exact) {
                     // 정확한 알람: 잠들어 있어도 그 시각에 울린다 (다음 회차는 수신기가 다시 잡는다)
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);

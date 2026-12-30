@@ -38,11 +38,13 @@ public class SevenOrbitNativePlugin extends Plugin {
     public void syncWidget(PluginCall call) {
         String name = call.getString("name", "");
         String numbers = call.getString("numbers", "");
+        String boughtWeek = call.getString("boughtWeek", "");
         Context ctx = getContext();
         SharedPreferences sp = ctx.getSharedPreferences(SevenOrbitWidgetProvider.PREFS, Context.MODE_PRIVATE);
         sp.edit()
                 .putString(SevenOrbitWidgetProvider.KEY_NAME, name == null ? "" : name)
                 .putString(SevenOrbitWidgetProvider.KEY_NUMBERS, numbers == null ? "" : numbers)
+                .putString(SevenOrbitWidgetProvider.KEY_BOUGHT, boughtWeek == null ? "" : boughtWeek)
                 .apply();
         int count = SevenOrbitWidgetProvider.updateAllWidgets(ctx);
         JSObject ret = new JSObject();
@@ -54,10 +56,14 @@ public class SevenOrbitNativePlugin extends Plugin {
     public void syncReminders(PluginCall call) {
         String reminders = call.getString("reminders", "[]");
         if (reminders == null || reminders.trim().isEmpty()) reminders = "[]";
-        ReminderScheduler.saveAndSchedule(getContext(), reminders);
+        String boughtWeek = call.getString("boughtWeek", "");
+        Context ctx = getContext();
+        SharedPreferences sp = ctx.getSharedPreferences(ReminderScheduler.PREFS, Context.MODE_PRIVATE);
+        sp.edit().putString(ReminderScheduler.KEY_BOUGHT, boughtWeek == null ? "" : boughtWeek).apply();
+        ReminderScheduler.saveAndSchedule(ctx, reminders);
         JSObject ret = new JSObject();
         ret.put("ok", true);
-        ret.put("exactAlarm", ReminderScheduler.canScheduleExact(getContext()));
+        ret.put("exactAlarm", ReminderScheduler.canScheduleExact(ctx));
         call.resolve(ret);
     }
 
@@ -67,6 +73,8 @@ public class SevenOrbitNativePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("notifications", hasNotificationPermission(ctx));
         ret.put("exactAlarm", ReminderScheduler.canScheduleExact(ctx));
+        ret.put("boughtWeek", ctx.getSharedPreferences(ReminderScheduler.PREFS, Context.MODE_PRIVATE)
+                .getString(ReminderScheduler.KEY_BOUGHT, ""));
         call.resolve(ret);
     }
 
