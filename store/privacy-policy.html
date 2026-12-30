@@ -162,7 +162,7 @@
     <div class="meta">
       <span>시행일: 2026년 12월 19일</span>
       <span>최종 수정일: 2026년 12월 30일</span>
-      <span>버전: 1.1</span>
+      <span>버전: 1.2</span>
     </div>
   </header>
 
@@ -198,7 +198,8 @@
       <ul>
         <li>이름, 이메일 주소, 전화번호, 주소 등 <strong>개인을 식별할 수 있는 정보</strong></li>
         <li>계정 정보(앱은 회원가입·로그인 기능이 없습니다)</li>
-        <li>위치 정보, 연락처, 마이크 등 <strong>기기 권한이 필요한 정보</strong> — 단, QR 당첨 확인을 위해 이용자가 고른 사진 한 장은 기기 안에서만 읽어 비교하고 저장하거나 전송하지 않습니다(카메라 권한을 쓰지 않고 시스템 사진 선택을 이용합니다).</li>
+        <li>연락처, 마이크 등 <strong>기기 권한이 필요한 정보</strong> — 단, QR 당첨 확인을 위해 이용자가 고른 사진 한 장은 기기 안에서만 읽어 비교하고 저장하거나 전송하지 않습니다(카메라 권한을 쓰지 않고 시스템 사진 선택을 이용합니다).</li>
+        <li>위치 정보 — 단, 앱의 「판매점 찾기」에서 <strong>이용자가 「내 위치로 가까운 판매점 찾기」를 누르고 위치 권한을 허용한 경우에만</strong> 그때의 현재 위치를 기기 안에서 읽어 가까운 판매점까지의 거리를 계산하는 데 쓰며, <strong>위치를 저장하거나 외부로 전송하지 않습니다.</strong> 위치 권한을 허용하지 않아도 동 이름·주소 검색으로 판매점을 찾을 수 있습니다.</li>
         <li>광고 식별자(ADID), 기기 고유 식별자, 앱 사용 기록·분석 데이터</li>
       </ul>
       <p>앱은 자체 서버를 운영하지 않으며, 이용자의 정보를 개발자에게 전달하는 기능도 없습니다.</p>
@@ -223,6 +224,7 @@
           <tr><td>localStorage</td><td><code>seven_orbit_win_history_v1</code></td><td>당첨 기록장에 저장한 회차·등수·금액·교환 여부</td></tr>
           <tr><td>localStorage</td><td><code>lotto_reminders</code> · <code>lotto_reminders_seeded_v1</code></td><td>로또 구매 리마인더(요일·시각·켜짐 여부) 설정</td></tr>
           <tr><td>localStorage</td><td><code>seven_orbit_lotto_data_cache_v1</code> · <code>seven_orbit_manual_rounds_v1</code></td><td>온라인으로 받은 당첨 통계 캐시, 직접 입력한 수동 회차</td></tr>
+          <tr><td>localStorage</td><td><code>seven_orbit_shops_cache_v1</code></td><td>온라인으로 받은 판매점 목록·1등 배출 집계 캐시(현재 위치는 저장하지 않음)</td></tr>
           <tr><td>기기 내부 저장(SharedPreferences)</td><td><code>seven_orbit_widget</code> · <code>seven_orbit_reminders</code></td><td>홈 화면 위젯에 보여 줄 대표 번호와 리마인더 예약 정보(앱이 종료된 뒤에도 위젯·알림이 보여 주기 위해 기기에만 보관)</td></tr>
           <tr><td>sessionStorage</td><td><code>lotto_tab</code> · <code>lotto_sort</code></td><td>현재 보고 있는 탭, 통계 정렬 순서</td></tr>
         </tbody>
@@ -232,14 +234,15 @@
 
     <section id="s4">
       <h2>4. 네트워크 통신 및 권한</h2>
-      <p>앱은 당첨 통계 데이터(<code>data.js</code>)를 앱 패키지에 포함해 배포하며, 인터넷에 연결되어 있을 때에만 새 회차 당첨 통계를 개발자가 운영하는 공개 저장소(GitHub Pages)의 데이터 파일에서 내려받아 앱 안에 저장합니다. 이 요청에는 개인정보나 기기 식별 정보를 담지 않으며, 내려받은 데이터는 이용자의 기기에만 보관됩니다.</p>
+      <p>앱은 당첨 통계 데이터(<code>data.js</code>)와 판매점 목록·1등 배출 데이터(<code>shops.js</code>)를 앱 패키지에 포함해 배포하며, 인터넷에 연결되어 있을 때에만 새 회차 데이터를 개발자가 운영하는 공개 저장소(GitHub Pages)의 데이터 파일에서 내려받아 앱 안에 저장합니다. 이 요청에는 개인정보나 기기 식별 정보를 담지 않으며, 내려받은 데이터는 이용자의 기기에만 보관됩니다.</p>
       <p>앱이 사용하는 권한은 다음과 같습니다.</p>
       <ul>
-        <li><strong>인터넷</strong> — 새 회차 당첨 통계 내려받기 (연결이 없으면 앱에 포함된 데이터를 그대로 사용합니다)</li>
+        <li><strong>인터넷</strong> — 새 회차 당첨 통계·판매점 데이터 내려받기 (연결이 없으면 앱에 포함된 데이터를 그대로 사용합니다)</li>
         <li><strong>알림</strong>(POST_NOTIFICATIONS) — 이용자가 로또 구매 리마인더를 추가할 때만 요청하며, 허용하지 않아도 다른 기능은 그대로 동작합니다</li>
         <li><strong>재부팅 완료 수신</strong>(RECEIVE_BOOT_COMPLETED) — 기기를 다시 켜면 리마인더 알람을 다시 예약하기 위해 사용</li>
+        <li><strong>위치</strong>(ACCESS_COARSE_LOCATION · ACCESS_FINE_LOCATION) — 「판매점」 탭에서 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청하며, 가까운 판매점까지의 거리를 계산하는 데만 씁니다. 현재 위치는 기기의 메모리에서만 쓰고 <strong>저장하거나 외부로 전송하지 않으며</strong>, 권한을 허용하지 않아도 동 이름·주소 검색으로 모든 판매점 기능을 그대로 사용할 수 있습니다.</li>
       </ul>
-      <p>카메라·위치·연락처 권한은 요청하지 않습니다. QR 당첨 확인은 시스템 사진 선택기를 통해 이용자가 고른 사진만 기기 안에서 읽으며, 사진을 저장하거나 외부로 보내지 않습니다.</p>
+      <p>카메라·연락처 권한은 요청하지 않습니다. QR 당첨 확인은 시스템 사진 선택기를 통해 이용자가 고른 사진만 기기 안에서 읽으며, 사진을 저장하거나 외부로 보내지 않습니다.</p>
       <p>향후 광고(예: Google AdMob) 연동 등 기능이 추가되는 경우, 이 방침을 먼저 개정하고 앱 업데이트로 알려드립니다.</p>
     </section>
 

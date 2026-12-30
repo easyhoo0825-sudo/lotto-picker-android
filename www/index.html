@@ -141,24 +141,28 @@
   .latest-balls .ball { --size: clamp(28px, 8.2vw, 38px); }
 
   /* 탭 */
+  /* 탭 (5개: 추천 조합 · 통계 · 내 번호 · 알림 · 판매점) */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
     padding: 4px;
     background: var(--card);
     border-radius: 999px;
   }
   .tab {
     min-height: 44px;
-    padding: 0 2px;
+    padding: 0 1px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
     white-space: nowrap;
     color: var(--quiet);
     transition: transform 120ms ease-out;
+  }
+  @media (max-width: 350px) {
+    .tab { font-size: 10.5px; letter-spacing: -0.05em; }
   }
   .tab:active { transform: scale(.97); }
   .tab.is-active { background: var(--key); color: var(--on-key); }
@@ -644,6 +648,164 @@
     line-height: 1.5;
     text-wrap: balance;
   }
+
+  /* 판매점 찾기 */
+  .shop-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shop-paths {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .shop-loc-note {
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .shop-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 2px;
+    color: var(--faint);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .shop-sep::before,
+  .shop-sep::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: rgb(128 132 140 / .26);
+  }
+  .shop-search {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .shop-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .shop-search-btn {
+    flex: none;
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .shop-status {
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .shop-status.is-error { color: #D9463F; }
+  .shop-result-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shop-result-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .shop-result-head h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  .shop-result-count {
+    margin-left: auto;
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .shop-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .shop-row.is-win { box-shadow: inset 0 0 0 1px rgb(251 196 0 / .55); }
+  .shop-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .shop-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shop-badge {
+    flex: none;
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #FBC400;
+    color: #111214;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .shop-badge.is-hot {
+    background: #FF7272;
+    color: #111214;
+  }
+  .shop-dist {
+    margin-left: auto;
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .shop-addr {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .shop-empty {
+    padding: 14px 4px;
+    font-size: 13px;
+    color: var(--quiet);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .shop-more { width: 100%; }
+  .shop-note {
+    padding: 0 6px;
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+  .shop-note strong { font-weight: 700; color: var(--text); }
+  .shop-source { margin-top: 4px; color: var(--faint); }
 
   /* Play Store 심사용 안내(면책) 문구 (Android 앱 전용) */
   .disclaimer {
@@ -2311,6 +2473,7 @@
     <button class="tab" id="tab-stats" type="button" role="tab" aria-selected="false" aria-controls="panel-stats" tabindex="-1">1~45번 통계</button>
     <button class="tab" id="tab-saved" type="button" role="tab" aria-selected="false" aria-controls="panel-saved" tabindex="-1">내 번호</button>
     <button class="tab" id="tab-alert" type="button" role="tab" aria-selected="false" aria-controls="panel-alert" tabindex="-1">알림</button>
+    <button class="tab" id="tab-shop" type="button" role="tab" aria-selected="false" aria-controls="panel-shop" tabindex="-1">판매점</button>
   </div>
 
   <section class="panel" id="panel-rec" role="tabpanel" aria-labelledby="tab-rec" tabindex="0">
@@ -2579,6 +2742,47 @@
     </section>
   </section>
 
+  <section class="panel" id="panel-shop" role="tabpanel" aria-labelledby="tab-shop" tabindex="0" hidden>
+    <section class="card shop-card" aria-labelledby="shopTitle">
+      <div class="card-head">
+        <h2 id="shopTitle">로또 판매점 찾기</h2>
+        <p class="sub">내 주변 가까운 판매점을 찾거나, 동 이름·주소로 검색해 보세요.</p>
+      </div>
+      <div class="shop-paths">
+        <button class="btn key shop-loc-btn" id="shopLocBtn" type="button">내 위치로 가까운 판매점 찾기</button>
+        <p class="shop-loc-note">위치 권한을 허용한 때에만 현재 위치를 쓰며, 위치는 저장하거나 어디로도 보내지 않아요.</p>
+        <div class="shop-sep" aria-hidden="true"><span>또는</span></div>
+        <div class="shop-search" role="search">
+          <label class="sr-only" for="shopQuery">동 이름이나 주소로 판매점 검색</label>
+          <input class="manual-input shop-input" id="shopQuery" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="동 이름·주소 (예: 대림동, 영등포구 디지털로)">
+          <button class="btn soft shop-search-btn" id="shopSearchBtn" type="button">검색</button>
+        </div>
+      </div>
+      <p class="shop-status" id="shopStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card shop-result-card" id="shopResultCard" aria-labelledby="shopResultTitle" hidden>
+      <div class="shop-result-head">
+        <h2 id="shopResultTitle">판매점 목록</h2>
+        <span class="shop-result-count" id="shopResultCount"></span>
+      </div>
+      <div class="sort-row" role="group" aria-label="판매점 정렬">
+        <button class="chip" id="shopSortNear" type="button" data-shop-sort="near" aria-pressed="false" hidden>가까운 순</button>
+        <button class="chip is-active" id="shopSortWins" type="button" data-shop-sort="wins" aria-pressed="true">1등 배출순</button>
+        <button class="chip" id="shopSortName" type="button" data-shop-sort="name" aria-pressed="false">이름순</button>
+        <button class="chip" id="shopOnlyWin" type="button" aria-pressed="false">1등 배출만</button>
+      </div>
+      <ul class="shop-list" id="shopList"></ul>
+      <p class="shop-empty" id="shopEmpty" hidden></p>
+      <button class="btn soft shop-more" id="shopMoreBtn" type="button" hidden>더 보기</button>
+    </section>
+    <p class="shop-note">
+      <strong>1등 배출 횟수</strong>는 262회~최신 회차까지 공개된 1등 배출 판매점을 판매점별로 센 참고용 숫자예요.
+      1등 배출이 많다고 당첨 확률이 높아지는 것은 아니며, 당첨을 보장하지도 않아요.
+      판매점 정보(상호·주소·좌표)는 동행복권 공개 판매점 목록을 바탕으로 하며, 폐점·이전 등으로 실제와 다를 수 있어요.
+      <span class="shop-source" id="shopSource"></span>
+    </p>
+  </section>
+
   <p class="note" id="note"></p>
 
   <section class="card home-add" aria-labelledby="homeAddTitle">
@@ -2633,6 +2837,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="shops.js"></script>
 <script src="qr-decoder.js"></script>
 <script>
 (function () {
@@ -4454,10 +4659,378 @@
     renderStats();
   }
 
+  /* ---------- 판매점 찾기 ----------
+   * 데이터: www/shops.js (window.LOTTO_SHOPS, 앱 내장) → localStorage 캐시 → GitHub Pages 최신본.
+   *   shops 행: [판매점ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동]
+   * 위치 권한은 「내 위치로 가까운 판매점 찾기」를 눌렀을 때만 요청하고,
+   * 좌표는 거리 계산에만 쓰고 저장하거나 전송하지 않는다(메모리 변수에만 둠).
+   * 권한을 주지 않아도 동 이름·주소 검색으로 판매점을 찾을 수 있다. */
+  var SHOPS_URL = 'https://easyhoo0825-sudo.github.io/lotto-picker-android/www/shops.js';
+  var SHOPS_CACHE_KEY = 'seven_orbit_shops_cache_v1';
+  var SHOP_PAGE_SIZE = 30;
+  var shopRows = [];
+  var shopsData = null;
+  var shopsFetched = false;
+  var shopLoc = null;          // { lat, lng } — 메모리에만 둔다(저장 안 함)
+  var shopMode = 'idle';       // 'near' | 'search'
+  var shopSearchTerm = '';
+  var shopSort = 'wins';       // 'near' | 'wins' | 'name'
+  var shopOnlyWin = false;
+  var shopLimit = SHOP_PAGE_SIZE;
+
+  var shopLocBtn = document.getElementById('shopLocBtn');
+  var shopQueryEl = document.getElementById('shopQuery');
+  var shopSearchBtn = document.getElementById('shopSearchBtn');
+  var shopStatusEl = document.getElementById('shopStatus');
+  var shopResultCard = document.getElementById('shopResultCard');
+  var shopResultCount = document.getElementById('shopResultCount');
+  var shopListEl = document.getElementById('shopList');
+  var shopEmptyEl = document.getElementById('shopEmpty');
+  var shopMoreBtn = document.getElementById('shopMoreBtn');
+  var shopSortNearEl = document.getElementById('shopSortNear');
+  var shopOnlyWinEl = document.getElementById('shopOnlyWin');
+  var shopSourceEl = document.getElementById('shopSource');
+
+  function cleanShopRow(row) {
+    if (!Array.isArray(row) || row.length < 6) return null;
+    var id = String(row[0] == null ? '' : row[0]);
+    var name = typeof row[1] === 'string' ? row[1].replace(/^\s+|\s+$/g, '') : '';
+    var addr = typeof row[2] === 'string' ? row[2].replace(/^\s+|\s+$/g, '') : '';
+    var lat = row[3], lng = row[4], wins = row[5];
+    var dong = typeof row[6] === 'string' ? row[6].replace(/^\s+|\s+$/g, '') : '';
+    if (!name || !addr) return null;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !isFinite(lat) || !isFinite(lng)) return null;
+    if (lat < 33 || lat > 39 || lng < 124 || lng > 132) return null;
+    if (typeof wins !== 'number' || !isFinite(wins) || wins < 0) wins = 0;
+    return [id, name, addr, lat, lng, Math.floor(wins), dong];
+  }
+  function sanitizeShops(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.shops)) return null;
+    var out = [];
+    for (var i = 0; i < raw.shops.length; i++) {
+      var r = cleanShopRow(raw.shops[i]);
+      if (r) out.push(r);
+    }
+    if (!out.length) return null;
+    return {
+      updated: typeof raw.updated === 'string' ? raw.updated.slice(0, 10) : '',
+      winFrom: isInt(raw.winFrom) ? raw.winFrom : 0,
+      winTo: isInt(raw.winTo) ? raw.winTo : 0,
+      shops: out
+    };
+  }
+  function parseShopsJsText(text) {
+    if (typeof text !== 'string') return null;
+    var marker = text.indexOf('window.LOTTO_SHOPS');
+    if (marker === -1) return null;
+    var eq = text.indexOf('=', marker);
+    if (eq === -1) return null;
+    var body = text.slice(eq + 1);
+    var semi = body.lastIndexOf(';');
+    if (semi !== -1) body = body.slice(0, semi);
+    body = body.replace(/^\s+|\s+$/g, '');
+    if (!body || body.charAt(0) !== '{') return null;
+    try { return JSON.parse(body); } catch (e) { return null; }
+  }
+  function readShopsCache() {
+    try {
+      var s = readStore(SHOPS_CACHE_KEY);
+      if (!s) return null;
+      return sanitizeShops(JSON.parse(s));
+    } catch (e) { return null; }
+  }
+  function persistShopsCache(data) {
+    try { writeStore(SHOPS_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function bootShops() {
+    var bundled = sanitizeShops(window.LOTTO_SHOPS);
+    var cached = readShopsCache();
+    var pick = bundled;
+    if (cached && (!pick || cached.winTo > pick.winTo ||
+        (cached.winTo === pick.winTo && cached.shops.length > pick.shops.length))) {
+      pick = cached;
+    }
+    if (!pick) return false;
+    shopsData = pick;
+    shopRows = pick.shops;
+    return true;
+  }
+  function fetchLatestShops() {
+    if (shopsFetched || typeof fetch !== 'function') return;
+    shopsFetched = true;
+    var url = SHOPS_URL + '?t=' + Date.now();
+    var controller = null;
+    var timer = null;
+    var opts = { method: 'GET', cache: 'no-store' };
+    try {
+      if (typeof AbortController === 'function') {
+        controller = new AbortController();
+        opts.signal = controller.signal;
+      }
+    } catch (e) { controller = null; }
+    if (controller) {
+      timer = setTimeout(function () { try { controller.abort(); } catch (e) {} }, FETCH_TIMEOUT_MS);
+    }
+    var done = function () { if (timer) { clearTimeout(timer); timer = null; } };
+    fetch(url, opts)
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '0'));
+        return res.text();
+      })
+      .then(function (text) {
+        done();
+        var json = parseShopsJsText(text);
+        if (!json) return;
+        var clean = sanitizeShops(json);
+        if (!clean) return;
+        if (shopsData && (clean.winTo < shopsData.winTo ||
+            (clean.winTo === shopsData.winTo && clean.shops.length < shopsData.shops.length))) return;
+        persistShopsCache(clean);
+        var changed = !shopsData || clean.winTo !== shopsData.winTo ||
+          clean.shops.length !== shopsData.shops.length || clean.updated !== shopsData.updated;
+        shopsData = clean;
+        shopRows = clean.shops;
+        updateShopSource();
+        if (changed && shopMode !== 'idle') renderShopResults();
+      })
+      .catch(function () { done(); /* 오프라인·타임아웃·형식 불일치: 내장/캐시 유지 */ });
+  }
+  function distanceMeters(lat1, lng1, lat2, lng2) {
+    var R = 6371000;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLng = (lng2 - lng1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function formatShopDistance(m) {
+    if (m == null || !isFinite(m)) return '';
+    if (m < 100) return '100m 이내';
+    if (m < 1000) return (Math.round(m / 10) * 10) + 'm';
+    if (m < 10000) return (m / 1000).toFixed(1) + 'km';
+    return Math.round(m / 1000) + 'km';
+  }
+  function normalizeShopText(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  /* '대림동'처럼 동·읍·면 이름으로 보이는 검색어는 단어가 통째로 같을 때만 맞춘다.
+     ('대림동'이 도로명 '대림동산길'에 걸리는 것을 막는다) */
+  function shopTokenMatches(r, token) {
+    var hay = normalizeShopText(r[2] + ' (' + r[6] + ') ' + r[1]).replace(/[(),.\/]/g, ' ');
+    var words = hay.split(' ');
+    for (var i = 0; i < words.length; i++) {
+      if (words[i] === token) return true;
+    }
+    if (token.length >= 2 && /(동|읍|면|가|리)$/.test(token)) return false;
+    return hay.indexOf(token) !== -1;
+  }
+  function searchShops(query) {
+    var q = normalizeShopText(query);
+    if (!q) return [];
+    var tokens = q.split(' ');
+    var out = [];
+    for (var i = 0; i < shopRows.length; i++) {
+      var r = shopRows[i];
+      var ok = true;
+      for (var t = 0; t < tokens.length; t++) {
+        if (tokens[t] && !shopTokenMatches(r, tokens[t])) { ok = false; break; }
+      }
+      if (ok) out.push(r);
+    }
+    return out;
+  }
+  function sortShopDeco(arr) {
+    if (shopSort === 'near' && shopLoc) {
+      arr.sort(function (a, b) { return a.d - b.d || b.r[5] - a.r[5]; });
+    } else if (shopSort === 'name') {
+      arr.sort(function (a, b) {
+        return a.r[1].localeCompare(b.r[1], 'ko') || a.r[2].localeCompare(b.r[2], 'ko');
+      });
+    } else {
+      arr.sort(function (a, b) {
+        return b.r[5] - a.r[5] ||
+          (a.d != null && b.d != null ? a.d - b.d : 0) ||
+          a.r[1].localeCompare(b.r[1], 'ko');
+      });
+    }
+  }
+  function updateShopSortChips() {
+    var chipsAll = document.querySelectorAll('.chip[data-shop-sort]');
+    for (var i = 0; i < chipsAll.length; i++) {
+      var key = chipsAll[i].getAttribute('data-shop-sort');
+      var active = key === shopSort;
+      chipsAll[i].classList.toggle('is-active', active);
+      chipsAll[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (shopSortNearEl) shopSortNearEl.hidden = !shopLoc;
+    if (shopOnlyWinEl) {
+      shopOnlyWinEl.classList.toggle('is-active', shopOnlyWin);
+      shopOnlyWinEl.setAttribute('aria-pressed', shopOnlyWin ? 'true' : 'false');
+    }
+  }
+  function setShopStatus(msg, isError) {
+    if (!shopStatusEl) return;
+    shopStatusEl.textContent = msg || '';
+    shopStatusEl.classList.toggle('is-error', !!isError);
+  }
+  function updateShopSource() {
+    if (!shopSourceEl || !shopsData) return;
+    var txt = '기준: 동행복권 공개 판매점 목록 ' + shopsData.shops.length.toLocaleString('ko-KR') + '곳';
+    if (shopsData.winTo) txt += ' · 1등 배출 ' + shopsData.winFrom + '~' + shopsData.winTo + '회 집계';
+    if (shopsData.updated) txt += ' · ' + shopsData.updated + ' 갱신';
+    shopSourceEl.textContent = txt;
+  }
+  function buildShopRowEl(x) {
+    var r = x.r;
+    var li = el('li', 'shop-row' + (r[5] > 0 ? ' is-win' : ''));
+    var top = el('div', 'shop-top');
+    top.appendChild(el('span', 'shop-name', r[1]));
+    if (r[5] > 0) {
+      top.appendChild(el('span', 'shop-badge' + (r[5] >= 5 ? ' is-hot' : ''), '1등 배출 ' + r[5] + '회'));
+    }
+    if (x.d != null) top.appendChild(el('span', 'shop-dist', formatShopDistance(x.d)));
+    li.appendChild(top);
+    li.appendChild(el('p', 'shop-addr', r[2]));
+    return li;
+  }
+  function renderShopResults() {
+    if (!shopResultCard) return;
+    if (shopMode === 'idle' || !shopsData) {
+      shopResultCard.hidden = true;
+      return;
+    }
+    var base = (shopMode === 'near' && shopLoc) ? shopRows : searchShops(shopSearchTerm);
+    var deco = [];
+    for (var i = 0; i < base.length; i++) {
+      var r = base[i];
+      if (shopOnlyWin && r[5] <= 0) continue;
+      deco.push({ r: r, d: shopLoc ? distanceMeters(shopLoc.lat, shopLoc.lng, r[3], r[4]) : null });
+    }
+    sortShopDeco(deco);
+    shopResultCard.hidden = false;
+    var total = deco.length;
+    shopResultCount.textContent = total.toLocaleString('ko-KR') + '곳';
+    var shown = Math.min(shopLimit, total);
+    shopListEl.textContent = '';
+    for (var j = 0; j < shown; j++) shopListEl.appendChild(buildShopRowEl(deco[j]));
+    shopEmptyEl.hidden = total > 0;
+    if (total === 0) {
+      if (shopOnlyWin && shopMode === 'search') {
+        shopEmptyEl.textContent = '조건에 맞는 1등 배출 판매점이 없어요. ‘1등 배출만’을 끄고 다시 보거나 다른 동 이름·주소로 검색해 보세요.';
+      } else if (shopOnlyWin) {
+        shopEmptyEl.textContent = '주변에 1등 배출 기록이 있는 판매점이 없어요. ‘1등 배출만’을 끄고 다시 보세요.';
+      } else {
+        shopEmptyEl.textContent = '검색 결과가 없어요. 동 이름(예: 대림동)이나 도로명 주소 일부(예: 영등포구 디지털로)로 다시 검색해 보세요.';
+      }
+    }
+    shopMoreBtn.hidden = total <= shown;
+    if (total > shown) shopMoreBtn.textContent = '더 보기 (' + (total - shown).toLocaleString('ko-KR') + '곳)';
+    updateShopSortChips();
+  }
+  function requestShopLocation() {
+    if (!shopsData) bootShops();
+    if (!shopsData) {
+      setShopStatus('판매점 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setShopStatus('이 기기에서는 위치 기능을 쓸 수 없어요. 아래 검색창에 동 이름·주소를 넣어 찾아보세요.', true);
+      return;
+    }
+    setShopStatus('현재 위치를 확인하는 중이에요…', false);
+    try { shopLocBtn.disabled = true; } catch (e) {}
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      try { shopLocBtn.disabled = false; } catch (e) {}
+      var c = pos && pos.coords;
+      if (!c || typeof c.latitude !== 'number' || typeof c.longitude !== 'number') {
+        setShopStatus('현재 위치를 확인하지 못했어요. 아래 검색으로 판매점을 찾아보세요.', true);
+        return;
+      }
+      shopLoc = { lat: c.latitude, lng: c.longitude };
+      shopMode = 'near';
+      shopSort = 'near';
+      shopLimit = SHOP_PAGE_SIZE;
+      setShopStatus('현재 위치에서 가까운 순서로 보여 드려요. 위치는 저장하지 않아요.', false);
+      renderShopResults();
+    }, function (err) {
+      try { shopLocBtn.disabled = false; } catch (e) {}
+      var code = err && err.code;
+      if (code === 1) {
+        setShopStatus('위치 권한이 허용되지 않았어요. 권한 없이도 아래 검색창에 동 이름·주소를 넣어 판매점을 찾을 수 있어요.', true);
+      } else if (code === 3) {
+        setShopStatus('현재 위치를 확인하는 데 시간이 걸려요. 다시 눌러 보거나 아래 검색으로 찾아보세요.', true);
+      } else {
+        setShopStatus('현재 위치를 확인하지 못했어요. 아래 검색으로 판매점을 찾아보세요.', true);
+      }
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }
+  function submitShopSearch() {
+    var q = shopQueryEl ? String(shopQueryEl.value || '').replace(/^\s+|\s+$/g, '') : '';
+    if (!q) {
+      setShopStatus('검색할 동 이름이나 주소를 입력해 주세요. (예: 대림동, 영등포구 디지털로)', true);
+      try { shopQueryEl.focus(); } catch (e) {}
+      return;
+    }
+    if (!shopsData) bootShops();
+    if (!shopsData) {
+      setShopStatus('판매점 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+      return;
+    }
+    shopMode = 'search';
+    shopSearchTerm = q;
+    shopLimit = SHOP_PAGE_SIZE;
+    setShopStatus('‘' + q + '’ 검색 결과예요.', false);
+    renderShopResults();
+    try { shopQueryEl.blur(); } catch (e) {}
+  }
+  function onShopTabOpen() {
+    if (!shopsData) bootShops();
+    if (!shopsData) {
+      setShopStatus('판매점 정보를 불러오지 못했어요.', true);
+      return;
+    }
+    updateShopSource();
+    fetchLatestShops();
+    if (shopMode === 'idle') {
+      setShopStatus('위치 버튼을 누르거나, 동 이름·주소를 입력해 검색해 보세요.', false);
+    }
+  }
+  function bindShops() {
+    if (!shopLocBtn) return;
+    shopLocBtn.addEventListener('click', requestShopLocation);
+    shopSearchBtn.addEventListener('click', submitShopSearch);
+    shopQueryEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitShopSearch(); }
+      else if (e.key === 'Escape' && shopQueryEl.value) { shopQueryEl.value = ''; }
+    });
+    var chipsAll = document.querySelectorAll('.chip[data-shop-sort]');
+    for (var i = 0; i < chipsAll.length; i++) {
+      (function (chip) {
+        chip.addEventListener('click', function () {
+          var key = chip.getAttribute('data-shop-sort');
+          if (key === 'near' && !shopLoc) return;
+          shopSort = key;
+          shopLimit = SHOP_PAGE_SIZE;
+          renderShopResults();
+        });
+      })(chipsAll[i]);
+    }
+    shopOnlyWinEl.addEventListener('click', function () {
+      shopOnlyWin = !shopOnlyWin;
+      shopLimit = SHOP_PAGE_SIZE;
+      renderShopResults();
+    });
+    shopMoreBtn.addEventListener('click', function () {
+      shopLimit += SHOP_PAGE_SIZE;
+      renderShopResults();
+    });
+  }
+
   /* ---------- 탭 ---------- */
-  var TAB_IDS = { rec: 'tab-rec', stats: 'tab-stats', saved: 'tab-saved', alert: 'tab-alert' };
-  var PANEL_IDS = { rec: 'panel-rec', stats: 'panel-stats', saved: 'panel-saved', alert: 'panel-alert' };
-  var TAB_ORDER = ['rec', 'stats', 'saved', 'alert'];
+  var TAB_IDS = { rec: 'tab-rec', stats: 'tab-stats', saved: 'tab-saved', alert: 'tab-alert', shop: 'tab-shop' };
+  var PANEL_IDS = { rec: 'panel-rec', stats: 'panel-stats', saved: 'panel-saved', alert: 'panel-alert', shop: 'panel-shop' };
+  var TAB_ORDER = ['rec', 'stats', 'saved', 'alert', 'shop'];
 
   function setTab(name) {
     if (!TAB_IDS[name]) name = 'rec';
@@ -4471,6 +5044,7 @@
       tab.setAttribute('tabindex', active ? '0' : '-1');
       panel.hidden = !active;
     });
+    if (name === 'shop') onShopTabOpen();
   }
 
   /* ---------- 역대 당첨자 데이터 ---------- */
@@ -6989,6 +7563,7 @@
 
   /* ---------- 초기화 ---------- */
   bootData();            // 내장 data.js → 캐시 → 수동 회차 병합 (온라인 반영은 첫 렌더 뒤 비동기)
+  bootShops();           // 내장 shops.js → 캐시 (온라인 반영은 판매점 탭을 열 때 비동기)
   renderHeader();
   loadFilters();
   loadFixed();
@@ -7015,6 +7590,7 @@
   bindWinHistory();
   boughtWeeks = loadBoughtWeeks();
   bindBought();
+  bindShops();
   reminders = loadReminders();
   resetReminderForm();
   renderSavedList();
@@ -7109,6 +7685,7 @@
   var tabStats = document.getElementById('tab-stats');
   var tabSaved = document.getElementById('tab-saved');
   var tabAlert = document.getElementById('tab-alert');
+  var tabShop = document.getElementById('tab-shop');
   tabRec.addEventListener('click', function () { setTab('rec'); });
   tabStats.addEventListener('click', function () { setTab('stats'); });
   tabSaved.addEventListener('click', function () { setTab('saved'); });
@@ -7116,6 +7693,7 @@
     setTab('alert');
     refreshRemindPermStatus();
   });
+  tabShop.addEventListener('click', function () { setTab('shop'); });
 
   function onTabKey(e) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -7133,6 +7711,7 @@
   tabStats.addEventListener('keydown', onTabKey);
   tabSaved.addEventListener('keydown', onTabKey);
   tabAlert.addEventListener('keydown', onTabKey);
+  tabShop.addEventListener('keydown', onTabKey);
 
   var savedTab = null;
   try { savedTab = sessionStorage.getItem('lotto_tab'); } catch (e) {}

@@ -44,9 +44,10 @@ def main() -> int:
     check("assets/hero-bg.jpg" in html, "www/index.html: 히어로 배경 로컬 참조", "www/index.html: 히어로 배경 참조 누락")
     check((ROOT / "www" / "assets" / "hero-bg.jpg").is_file(), "www/assets/hero-bg.jpg 존재", "www/assets/hero-bg.jpg 없음")
     ext_html = html.replace("http://www.w3.org", "").replace(
-        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js", "")
+        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js", "").replace(
+        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/shops.js", "")
     check("http://" not in ext_html and "https://" not in ext_html,
-          "www/index.html: 외부 URL 은 허용된 Pages data.json 하나뿐", "www/index.html: 허용 외 외부 URL 존재")
+          "www/index.html: 외부 URL 은 허용된 Pages data.js·shops.js 둘뿐", "www/index.html: 허용 외 외부 URL 존재")
 
     # ---- 1.0.1: 인트로 · 상단 안전영역 · 브랜드 -------------------------
     check('viewport-fit=cover' in html, "www/index.html: viewport-fit=cover", "www/index.html: viewport-fit=cover 누락")
@@ -70,8 +71,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 8" in gradle and 'versionName "1.0.7"' in gradle,
-          "build.gradle: versionCode 8 / versionName 1.0.7", "build.gradle: 버전 1.0.7 아님")
+    check("versionCode 9" in gradle and 'versionName "1.0.8"' in gradle,
+          "build.gradle: versionCode 9 / versionName 1.0.8", "build.gradle: 버전 1.0.8 아님")
 
     # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
@@ -153,6 +154,85 @@ def main() -> int:
     check("syncReminders" in html and "requestNotificationPermission" in html and "토요일은 저녁 8시" in html,
           "www/index.html: 리마인더 네이티브 연동·토요일 마감 안내", "www/index.html: 리마인더 연동 누락")
 
+    # ---- 1.0.8: 판매점 찾기 · 1등 배출 표시 ----
+    check('src="shops.js"' in html and (ROOT / "www" / "shops.js").is_file(),
+          "www/index.html: shops.js 로드 + 파일 존재", "www/index.html: shops.js 로드/파일 누락")
+    assets_shops = assets_html.parent / "shops.js"
+    shops_path = ROOT / "www" / "shops.js"
+    check(assets_shops.is_file() and shops_path.is_file()
+          and assets_shops.read_bytes() == shops_path.read_bytes(),
+          "android assets/public/shops.js 가 www/shops.js 와 동일", "android assets/public/shops.js 가 www/shops.js 와 다름")
+    check('id="tab-shop"' in html and 'id="panel-shop"' in html and 'aria-controls="panel-shop"' in html,
+          "www/index.html: 판매점 탭(tab-shop) + 패널(panel-shop)", "www/index.html: 판매점 탭/패널 누락")
+    check("TAB_ORDER = ['rec', 'stats', 'saved', 'alert', 'shop']" in html,
+          "www/index.html: 탭 순서에 판매점 포함(5개 탭)", "www/index.html: 탭 순서에 판매점 누락")
+    check("내 위치로 가까운 판매점 찾기" in html and "동 이름·주소" in html and "shopQuery" in html
+          and "shopSearchBtn" in html,
+          "www/index.html: 위치 찾기·동/주소 검색 두 갈래 입력", "www/index.html: 판매점 찾기 입력 누락")
+    check("function sanitizeShops" in html and "function searchShops" in html and "function distanceMeters" in html
+          and "function formatShopDistance" in html and "function renderShopResults" in html
+          and "function requestShopLocation" in html,
+          "www/index.html: 판매점 검증·검색·거리 계산·렌더·위치 요청 함수", "www/index.html: 판매점 로직 함수 누락")
+    check("navigator.geolocation.getCurrentPosition" in html and "enableHighAccuracy: false" in html,
+          "www/index.html: 위치는 버튼을 눌렀을 때만(대략 위치) 요청", "www/index.html: 위치 요청 로직 누락")
+    check("shopLoc = { lat: c.latitude, lng: c.longitude }" in html
+          and "seven_orbit_shops_cache_v1" in html
+          and "writeStore(SHOPS_CACHE_KEY, JSON.stringify(data))" in html
+          and "JSON.stringify(shopLoc" not in html,
+          "www/index.html: 위치는 메모리에만 두고 저장하지 않음(캐시는 판매점 목록만)",
+          "www/index.html: 위치 저장 또는 판매점 캐시 로직 이상")
+    check("1등 배출" in html and "1등 배출만" in html and "1등 배출순" in html and "shop-badge" in html,
+          "www/index.html: 1등 배출 배지·1등 배출순 정렬·1등 배출만 필터", "www/index.html: 1등 배출 표시 누락")
+    check("1등 배출이 많다고 당첨 확률이 높아지는 것은 아니며" in html and "당첨을 보장하지도 않아요" in html,
+          "www/index.html: 1등 배출 참고용 안내 문구", "www/index.html: 1등 배출 안내 문구 누락")
+    check("위치는 저장하거나 어디로도 보내지 않아요" in html and "위치 권한이 허용되지 않았어요" in html,
+          "www/index.html: 위치 권한 설명·거부 시 검색 안내", "www/index.html: 위치 권한 안내 문구 누락")
+    manifest_loc = ("android.permission.ACCESS_COARSE_LOCATION" in manifest_xml
+                    and "android.permission.ACCESS_FINE_LOCATION" in manifest_xml)
+    check(manifest_loc, "AndroidManifest.xml: ACCESS_COARSE_LOCATION + ACCESS_FINE_LOCATION",
+          "AndroidManifest.xml: 위치 권한 누락")
+    update_shops_py = ROOT / "scripts" / "update_shops.py"
+    check(update_shops_py.is_file(), "scripts/update_shops.py 존재", "scripts/update_shops.py 누락")
+    if update_shops_py.is_file():
+        usp = update_shops_py.read_text(encoding="utf-8")
+        check("--fetch" in usp and "--backfill" in usp and "--refresh-shops" in usp and "--chunk-limit" in usp
+              and "selectLtWnShp.do" in usp and "selectLtShp.do" in usp,
+              "update_shops.py: 증분(--fetch)·과거 수집(--backfill)·재수집(--refresh-shops)·이어받기(--chunk-limit)",
+              "update_shops.py: 필수 옵션/API 누락")
+        try:
+            compile(usp, str(update_shops_py), "exec")
+            oks.append("update_shops.py: 파이썬 문법 통과")
+        except SyntaxError as exc:
+            errors.append(f"update_shops.py: 문법 오류 — {exc}")
+    if shops_path.is_file():
+        shops_js = shops_path.read_text(encoding="utf-8")
+        sm = re.search(r"window\.LOTTO_SHOPS\s*=\s*(\{.*\})\s*;", shops_js, re.S)
+        if not sm:
+            errors.append("www/shops.js: window.LOTTO_SHOPS 객체를 찾지 못함")
+        else:
+            sd = json.loads(sm.group(1))
+            sw = sd.get("shops") or []
+            ok_rows = all(isinstance(r, list) and len(r) == 7 for r in sw)
+            ok_coord = all(isinstance(r[3], (int, float)) and isinstance(r[4], (int, float))
+                           and 33 <= r[3] <= 39 and 124 <= r[4] <= 132 for r in sw) if ok_rows and sw else False
+            ids = [r[0] for r in sw] if ok_rows else []
+            win_shops = sum(1 for r in sw if isinstance(r[5], int) and r[5] > 0) if ok_rows else 0
+            max_win = max((r[5] for r in sw), default=0) if ok_rows else 0
+            check(ok_rows and ok_coord and len(sw) >= 8000 and len(set(ids)) == len(ids),
+                  f"www/shops.js: 판매점 {len(sw):,}곳 · 행 구조/좌표/ID 중복 정상",
+                  "www/shops.js: 판매점 행 구조·좌표·ID 이상")
+            check(sd.get("winFrom") == 262 and isinstance(sd.get("winTo"), int) and sd["winTo"] >= 1256,
+                  f"www/shops.js: 1등 배출 집계 {sd.get('winFrom')}~{sd.get('winTo')}회", "www/shops.js: 1등 배출 회차 범위 이상")
+            wr = sd.get("winRounds") or []
+            wc = sd.get("winRoundCounts") or []
+            check(len(wr) == len(wc) == sd["winTo"] - sd["winFrom"] + 1
+                  and wr and wr[0] == 262 and wr[-1] == sd["winTo"],
+                  f"www/shops.js: 회차별 배출 기록 {len(wr)}회차 정상", "www/shops.js: winRounds/winRoundCounts 이상")
+            check(win_shops >= 1000 and max_win >= 10,
+                  f"www/shops.js: 1등 배출 판매점 {win_shops:,}곳 · 최다 {max_win}회", "www/shops.js: 1등 배출 집계 이상")
+            check("동행복권" in (sd.get("source") or "") and "당첨 확률" in (sd.get("license") or ""),
+                  "www/shops.js: 출처·참고용 안내 문구 포함", "www/shops.js: 출처/라이선스 문구 누락")
+
     # ---- 1.0.6: 제외수 · 과거 회차 이력/미수령 · 당첨 기록장 · 공유 · 아몰랑 랜덤 · 샀어요 ----
     check("lotto_excluded" in html and "MAX_EXCLUDED = 10" in html and "제외수" in html,
           "www/index.html: 제외수(최대 10개, lotto_excluded)", "www/index.html: 제외수 기능 누락")
@@ -203,7 +283,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.7", "package.json: version 1.0.7", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.8", "package.json: version 1.0.8", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -256,6 +336,9 @@ def main() -> int:
     policy = (ROOT / "store" / "privacy-policy.html").read_text(encoding="utf-8")
     for needle in ("개인정보처리방침", "localStorage", "수집하지 않", "com.junipapa.lottopicker", "2026년 12월 19일"):
         check(needle in policy, f"privacy-policy.html: '{needle}' 포함", f"privacy-policy.html: '{needle}' 누락")
+    for needle in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "내 위치로 가까운 판매점 찾기",
+                   "저장하거나 외부로 전송하지 않", "seven_orbit_shops_cache_v1", "동 이름·주소 검색"):
+        check(needle in policy, f"privacy-policy.html(1.0.8): '{needle}' 포함", f"privacy-policy.html(1.0.8): '{needle}' 누락")
 
     # ---- store_listing.md ------------------------------------------------
     listing = (ROOT / "store" / "store_listing.md").read_text(encoding="utf-8")
@@ -279,7 +362,10 @@ def main() -> int:
 
     check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
-    check("1.0.7" in listing, "store_listing.md: 버전 1.0.7 표기", "store_listing.md: 버전 1.0.7 표기 누락")
+    check("1.0.8" in listing, "store_listing.md: 버전 1.0.8 표기", "store_listing.md: 버전 1.0.8 표기 누락")
+    check("판매점" in listing and "1등 배출" in listing and "내 위치로 가까운 판매점 찾기" in listing
+          and "거리순" in listing,
+          "store_listing.md: 판매점 찾기·거리순·1등 배출 홍보 문구", "store_listing.md: 1.0.8 판매점 홍보 문구 누락")
     check("인앱 결제 없음" in listing, "store_listing.md: '무료 · 인앱 결제 없음' 표기", "store_listing.md: 무료 표기 누락")
     shots_dir = ROOT / "store" / "screenshots"
     shot_names = ["01_random.png", "02_saved.png", "03_history.png", "04_winbook.png",

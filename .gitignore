@@ -21,3 +21,6 @@ android/app/*.keystore
 artifacts/
 __pycache__/
 *.pyc
+
+# 판매점 수집 캐시 (scripts/update_shops.py)
+.cache/

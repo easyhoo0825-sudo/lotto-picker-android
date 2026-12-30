@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.7` (versionCode `8`) — 1.0.7에서 추천 화면에 「직전 번호 다시 보기」 추가(직전 번호 6개+보너스·뽑은 시각 로컬 저장) / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 추가 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
+- 버전: `1.0.8` (versionCode `9`) — 1.0.8에서 「판매점」 탭 추가(내 위치 기준 가까운 판매점 거리순 · 동 이름·주소 검색 · 262회~최신 1등 배출 판매점 「1등 배출 N회」 배지/정렬/필터) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 추가 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -40,6 +40,7 @@ android-lotto-app/
 │   ├── index.html                    # 앱 화면 (추천 조합 · 통계 · 내 번호/당첨 대조/계산기/QR, 자동 업데이트·수동 회차 포함)
 │   ├── qr-decoder.js                 # QR 디코더 — jsQR 1.4.0 벤더링(Apache-2.0, 라이선스 전문 주석 포함)
 │   ├── data.js                       # 1~1256회 기준 1~45번 통계 (오프라인 내장 데이터, 주간 자동 갱신 대상)
+│   ├── shops.js                      # 전국 복권판매점 9,008곳 + 1등 배출 횟수 (동행복권 공개 목록, scripts/update_shops.py 생성)
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
 ├── data.json                         # GitHub Pages 가 서빙하는 순수 JSON (앱이 시작 시 fetch 하는 자동 업데이트 데이터)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
@@ -54,6 +55,7 @@ android-lotto-app/
 │       └── ReminderScheduler/ReminderReceiver/ReminderBootReceiver.java  # 구매 리마인더 알림
 ├── scripts/
 │   ├── update_data.py                # 공식 API → www/data.js + data.json 주간 갱신 (--fetch)
+│   ├── update_shops.py               # 동행복권 공개 판매점 목록·회차별 1등 배출 → www/shops.js (--fetch 주간 증분)
 │   ├── make_assets.py                # 아이콘·피처그래픽·히어로 배경·런처아이콘·스플래시 생성
 │   └── verify_project.py             # 산출물 자체 점검 (문구·규격·YAML·글자수)
 ├── .github/workflows/
@@ -172,6 +174,43 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
 - 참고: GitHub 토큰으로 만든 push 는 다른 워크플로를 자동 트리거하지 않아, dispatch 를 명시해 두었습니다(`actions: write` 권한 사용).
   브랜치 보호 규칙으로 GitHub Actions 봇의 push 가 막혀 있으면 이 워크플로가 실패하니, `main` 에 봇 커밋을 허용하거나 PR 기반으로 바꾸세요.
 
+### 5-2. 판매점 목록 · 1등 배출 횟수 갱신 (`scripts/update_shops.py`)
+
+앱의 「판매점」 탭이 쓰는 `www/shops.js` 를 만드는 스크립트입니다. `update-data.yml` 처럼 워크플로에
+넣을 수 없는 저장소 토큰 권한(`workflows`)이라, **예약 실행이 토요일 밤에 이 스크립트만 돌리고
+`www/shops.js` 만 커밋**하는 방식으로 운영합니다. (지호 쪽 워크플로에 합칠 패치는
+`lotto-qa/update-data-shops.patch` 참고 — 기존 `update-data.yml` 의 `update_data.py --fetch` 다음에
+`update_shops.py --fetch` 한 줄과 커밋 경로에 `www/shops.js` 를 추가하는 내용입니다.)
+
+- 데이터 출처: 동행복권 공식 홈페이지 「복권 판매점 찾기」(전국 온라인복권 판매점 9,008곳 — 상호·도로명주소·좌표·동)
+  과 「당첨 판매점 조회」(262회~최신 회차 1등 배출 판매점 — 판매점 ID·상호·주소·좌표). 두 목록 모두 판매점 ID(`ltShpId`)가
+  같아서 이름·주소 추측 없이 정확히 매칭됩니다. 현재 판매점 목록에 없는 ID(폐점·이전)와 「인터넷 복권판매사이트」(온라인 판매,
+  ID 51100000)는 집계에서 제외합니다.
+- `www/shops.js` 형식: `window.LOTTO_SHOPS = { updated, source, license, winFrom, winTo, winRounds, winRoundCounts, shops: [[ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동], ...] }`
+- 갱신 명령 (모두 캐시 `.cache/lotto-shops/` 를 써서 재개 가능·멱등):
+  ```bash
+  # 매주 토요일 추첨 후 — 새 회차(winTo 다음 ~ data.json latestRound)만 받아 반영, 이미 반영한 회차는 자동 건너뜀
+  python3 scripts/update_shops.py --fetch
+  python3 scripts/update_shops.py --fetch --round 1257        # 대상 회차 직접 지정
+  # 최초 과거 회차 수집(262회~) — 요청이 많아 --chunk-limit 으로 나눠서
+  python3 scripts/update_shops.py --backfill --from 262 --to 1256 --chunk-limit 250
+  python3 scripts/update_shops.py --backfill --from 262 --to 1256 --chunk-limit 250   # 이어서
+  # 판매점 기본 목록 재수집(폐점·신규 반영, 몇 달에 한 번) — 901쪽(10건/쪽)
+  python3 scripts/update_shops.py --refresh-shops --chunk-limit 250
+  # 캐시로 www/shops.js 만 다시 만들기 / 진행 상황 보기
+  python3 scripts/update_shops.py --build
+  python3 scripts/update_shops.py --status
+  ```
+- 출력: `www/shops.js` 하나만 다시 씁니다(같은 내용이면 파일이 바뀌지 않게 원자적으로 덮어씀).
+- **동행복권 요청 예절·차단 주의**: 요청은 한 번에 하나씩 `--delay`(기본 0.9초) + `--jitter`(기본 0~0.4초 무작위) 간격으로 보냅니다.
+  2026-12-30 최초 수집 때 약 600요청을 0.3초 간격으로 보내다가 동행복권이 IP를 일시 차단(홈페이지까지 TCP 타임아웃)했으니,
+  `--delay 1.0 --jitter 0.6` 이상으로 천천히 `--chunk-limit` 으로 나눠 실행하세요. 403·429·연결 타임아웃이 나오면
+  스크립트가 스스로 멈추니(같은 IP를 계속 두드리지 않음) 한참 뒤에 이어서 실행하면 됩니다. `--fetch` 주간 1회(1~2요청)는 안전합니다.
+- 앱은 `www/shops.js` 를 APK 에 내장하고, 「판매점」 탭을 처음 열 때 GitHub Pages 의 같은 파일을 받아 더 새 것이면
+  localStorage(`seven_orbit_shops_cache_v1`)에 캐시합니다.
+- 위치 권한(ACCESS_COARSE_LOCATION·ACCESS_FINE_LOCATION)은 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청하고,
+  좌표는 메모리에서 거리 계산에만 씁니다(저장·전송 없음). 권한을 거부해도 동 이름·주소 검색으로 동일하게 찾을 수 있습니다.
+
 ---
 
 ## 6. 스토어 등록 에셋 (`store/`)
@@ -202,6 +241,7 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
 ```bash
 python3 scripts/verify_project.py     # PyYAML 필요(pip install pyyaml) — 문구/규격/YAML/글자수 검사
 python3 scripts/update_data.py --fetch  # data.js 갱신(네트워크)
+python3 scripts/update_shops.py --fetch  # shops.js 주간 증분 갱신(네트워크)
 python3 scripts/make_assets.py          # 이미지 재생성
 npx cap sync android                    # www → android 복사
 ```

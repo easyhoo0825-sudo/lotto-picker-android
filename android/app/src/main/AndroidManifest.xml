@@ -70,4 +70,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 재부팅 후 리마인더 알람 재예약 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 판매점 찾기: 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청. 위치는 거리 계산에만 쓰고 저장·전송하지 않음 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 </manifest>
