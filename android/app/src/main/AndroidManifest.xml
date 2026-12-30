@@ -52,6 +52,11 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
+        <!-- 토요일 당첨 결과 알림: AlarmManager 알림 수신 (앱 내부 PendingIntent 로만 호출, v1.0.9) -->
+        <receiver
+            android:name=".ResultAlertReceiver"
+            android:exported="false" />
+
         <!-- 재부팅·앱 업데이트 후 리마인더 알람 다시 예약 -->
         <receiver
             android:name=".ReminderBootReceiver"
@@ -73,4 +78,9 @@
     <!-- 판매점 찾기: 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청. 위치는 거리 계산에만 쓰고 저장·전송하지 않음 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- 위치 권한이 암시하는 GPS 하드웨어 기능을 필수로 요구하지 않도록 명시한다.
+         (GPS 없는 기기·태블릿도 Play 스토어에서 설치할 수 있게 — 위치 기능은 버튼을 눌렀을 때만 쓰고, 없으면 안내) -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 </manifest>

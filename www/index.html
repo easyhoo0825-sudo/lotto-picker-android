@@ -2428,6 +2428,138 @@
     font-size: 11.5px;
     flex: none;
   }
+
+  /* 토요일 당첨 결과 알림 (v1.0.9) */
+  .result-alert-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .result-alert-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .result-alert-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .result-alert-state {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .result-alert-when {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .switch-btn {
+    flex: none;
+    padding: 6px;
+    margin: -6px -6px -6px 0;
+    border-radius: 999px;
+  }
+  .switch-btn .switch { display: block; }
+  .switch-btn[aria-checked="true"] .switch { background: var(--key); }
+  .switch-btn[aria-checked="true"] .switch .knob {
+    transform: translateX(18px);
+    background: var(--on-key);
+  }
+  .result-alert-targets {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .result-alert-preview {
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .result-preview-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .result-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .result-preview-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .result-preview-rank {
+    flex: none;
+    min-width: 32px;
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .result-preview-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .saved-alert-hint {
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .saved-round-tag, .saved-mode-tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--quiet);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .saved-mode-tag {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .qr-mode-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qr-mode-label {
+    font-size: 11.5px;
+    color: var(--quiet);
+  }
+  .qr-mode-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 600;
+    transition: transform 120ms ease-out;
+  }
+  .qr-mode-btn:active { transform: scale(.95); }
+  .qr-mode-btn.is-on {
+    background: var(--key);
+    color: var(--on-key);
+  }
 </style>
 </head>
 <body>
@@ -2589,6 +2721,7 @@
         <p class="sub">추천 조합이나 직접 고른 번호를 이름 붙여 저장해 둘 수 있어요.</p>
       </div>
       <p class="saved-caption" id="savedCaption" role="status">최신 회차 기준 자동 대조</p>
+      <p class="saved-alert-hint">저장한 번호는 토요일 추첨 후 당첨 결과를 알림으로 알려 드려요. (알림 탭의 ‘토요일 당첨 결과 알림’에서 켜고 끌 수 있어요)</p>
       <div class="saved-round-row" role="group" aria-label="대조 회차 선택">
         <label class="saved-round-label" for="savedRoundInput">대조 회차</label>
         <input class="manual-input saved-round-input" id="savedRoundInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="최신 회차">
@@ -2696,11 +2829,34 @@
         <button class="btn key" id="qrManualBtn" type="button">번호로 대조하기</button>
         <div class="qr-result" id="qrManualResult" hidden></div>
       </div>
+      <p class="qr-note">QR로 읽어 저장한 용지는 토요일에 당첨 결과를 알림으로 알려 드려요. 게임별 방식(자동·반자동·수동)은 선택 사항이고, 고르지 않아도 저장·대조에 지장이 없어요.</p>
       <p class="qr-note">사진은 기기 안에서만 처리되고 어디에도 보내지 않아요. 카메라 권한 없이 사진만 찍어 읽는 방식이에요. 이 앱은 동행복권 공식 앱이 아니므로 최종 확인은 동행복권 앱·웹에서 해 주세요.</p>
     </section>
   </section>
 
   <section class="panel" id="panel-alert" role="tabpanel" aria-labelledby="tab-alert" tabindex="0" hidden>
+    <section class="card result-alert-card" aria-labelledby="resultAlertTitle">
+      <div class="card-head">
+        <h2 id="resultAlertTitle">토요일 당첨 결과 알림</h2>
+        <p class="sub">QR로 찍어 저장한 용지와 내 번호 저장함의 번호를 토요일 추첨 후에 결과로 알려 드려요.</p>
+      </div>
+      <div class="result-alert-row">
+        <div class="result-alert-copy">
+          <p class="result-alert-state" id="resultAlertState" role="status">켜짐</p>
+          <p class="result-alert-when">매주 토요일 추첨 후 밤에 알려 드려요(보통 밤 10시 45분쯤). 당첨번호가 아직 안 올라왔으면 50분 뒤에 한 번 더 확인하고, 그래도 없으면 다음에 앱을 열 때 알려 드려요.</p>
+        </div>
+        <button class="switch-btn" id="resultAlertToggle" type="button" role="switch" aria-checked="true" aria-label="토요일 당첨 결과 알림 켜고 끄기">
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+        </button>
+      </div>
+      <p class="result-alert-targets" id="resultAlertTargets"></p>
+      <div class="remind-status" id="resultPerm" role="status" hidden>
+        <p id="resultPermText"></p>
+        <button class="btn soft" id="resultPermBtn" type="button">알림 권한 허용</button>
+      </div>
+      <div class="result-alert-preview" id="resultAlertPreview"></div>
+      <p class="remind-note">· 당첨 결과를 알려면 그 주 당첨번호를 받아 와야 해서 인터넷 연결이 필요해요.<br>· 번호와 결과는 기기 안에서만 계산하고 어디에도 보내지 않아요.<br>· 켜져 있을 때 토요일 추첨 후 한 번, 그 회차에 저장된 번호가 있을 때만 울려요.</p>
+    </section>
     <section class="card remind-card" aria-labelledby="remindTitle">
       <div class="card-head">
         <h2 id="remindTitle">로또 구매 리마인더</h2>
@@ -3278,7 +3434,9 @@
     if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) d = '';
     var w = (isInt(x.w) && x.w >= 0) ? x.w : 0;
     var p = (typeof x.p === 'number' && isFinite(x.p) && x.p >= 0) ? Math.floor(x.p) : 0;
-    return { r: x.r, d: d, w: w, p: p, n: nums, b: x.b };
+    var p2 = (typeof x.p2 === 'number' && isFinite(x.p2) && x.p2 >= 0) ? Math.floor(x.p2) : 0;
+    var p3 = (typeof x.p3 === 'number' && isFinite(x.p3) && x.p3 >= 0) ? Math.floor(x.p3) : 0;
+    return { r: x.r, d: d, w: w, p: p, p2: p2, p3: p3, n: nums, b: x.b };
   }
   function cleanStats(arr) {
     if (!Array.isArray(arr) || arr.length !== 45) return null;
@@ -3299,16 +3457,55 @@
     out.sort(function (a, b) { return a.no - b.no; });
     return out;
   }
-  /* data.js / 캐시 스키마 검증: 통과한 값만 정리된 새 객체로 돌려준다. */
+  /* rounds 로 1~45번 통계를 다시 계산해 stats 와 같은지 본다.
+   * 횟수는 정확히 같아야 하고, 비율(%)은 소수 둘째 자리 반올림 차이(0.011%p)까지만 허용한다. */
+  function statsMatchRounds(statsArr, rounds) {
+    var roundCount = rounds.length;
+    if (roundCount < 1 || !Array.isArray(statsArr) || statsArr.length !== 45) return false;
+    var mainCounts = [];
+    var bonusCounts = [];
+    for (var n = 1; n <= 45; n++) { mainCounts[n] = 0; bonusCounts[n] = 0; }
+    for (var i = 0; i < rounds.length; i++) {
+      var rec = rounds[i];
+      for (var j = 0; j < 6; j++) mainCounts[rec.n[j]] += 1;
+      bonusCounts[rec.b] += 1;
+    }
+    function close(a, b) { return Math.abs(a - b) <= 0.011; }
+    for (var s = 0; s < statsArr.length; s++) {
+      var row = statsArr[s];
+      var no = row.no;
+      var mc = mainCounts[no];
+      var bc = bonusCounts[no];
+      if (row.mainCount !== mc || row.bonusCount !== bc || row.totalCount !== mc + bc) return false;
+      if (!close(row.mainRoundPct, Math.round(mc / roundCount * 10000) / 100)) return false;
+      if (!close(row.mainBallPct, Math.round(mc / (roundCount * 6) * 10000) / 100)) return false;
+      if (!close(row.bonusPct, Math.round(bc / roundCount * 10000) / 100)) return false;
+    }
+    return true;
+  }
+  /* 두 회차 목록의 내용이 같은지 보는 지문 — 과거 회차 정정·수동 회차 흡수까지 반영한다. */
+  function roundsFingerprint(rounds) {
+    var out = [];
+    for (var i = 0; i < rounds.length; i++) {
+      var x = rounds[i];
+      out.push([x.r, x.d, x.w, x.p, x.p2 || 0, x.p3 || 0, x.n.join('.'), x.b].join(','));
+    }
+    return out.join('|');
+  }
+  /* data.js / 캐시 스키마 검증: 통과한 값만 정리된 새 객체로 돌려준다.
+   * 잘린 응답·중간 회차 누락·통계 조작을 막기 위해
+   *   1) rounds 개수 === latestRound, 회차가 latestRound..1 까지 빈틈없이 이어지는지
+   *   2) rounds 로 통계를 다시 계산한 값이 stats 와 일치하는지
+   * 를 모두 확인한 뒤에만 통과시킨다. 하나라도 어긋나면 null → 기존 데이터를 유지한다. */
   function sanitizeOfficial(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    if (!isInt(raw.latestRound) || raw.latestRound < 1) return null;
+    if (!isInt(raw.latestRound) || raw.latestRound < 1 || raw.latestRound > 3000) return null;
     if (typeof raw.latestDate !== 'string') return null;
     var latestNumbers = cleanMainNumbers(raw.latestNumbers);
     if (!latestNumbers || !inLottoRange(raw.latestBonus)) return null;
     var statsArr = cleanStats(raw.stats);
     if (!statsArr) return null;
-    if (!Array.isArray(raw.rounds) || !raw.rounds.length || raw.rounds.length > 3000) return null;
+    if (!Array.isArray(raw.rounds) || raw.rounds.length !== raw.latestRound) return null;
     var rounds = [];
     var seenR = {};
     for (var i = 0; i < raw.rounds.length; i++) {
@@ -3318,10 +3515,14 @@
       rounds.push(rec);
     }
     rounds.sort(function (a, b) { return b.r - a.r; });
+    for (var ri = 0; ri < rounds.length; ri++) {
+      if (rounds[ri].r !== raw.latestRound - ri) return null;   // 1..latestRound 연속·중복 없음
+    }
     var top = rounds[0];
-    if (top.r !== raw.latestRound) return null;
     if (top.n.join(',') !== latestNumbers.join(',')) return null;
     if (top.b !== raw.latestBonus) return null;
+    if (top.d && top.d !== raw.latestDate) return null;
+    if (!statsMatchRounds(statsArr, rounds)) return null;
     return {
       latestRound: raw.latestRound,
       latestDate: raw.latestDate,
@@ -3362,11 +3563,13 @@
     try { writeStore(MANUAL_KEY, JSON.stringify(manualRounds)); } catch (e) {}
   }
 
-  /* 공식 rounds + 수동 rounds 로 통계를 다시 계산한다. (update_data.py 와 같은 공식) */
+  /* 공식 rounds + 수동 rounds 로 통계를 다시 계산한다. (update_data.py 와 같은 공식)
+   * 분모(roundCount)는 회차 번호가 아니라 실제 들어 있는 회차 수를 쓴다.
+   * (수동 회차 번호가 건너뛰어 들어와도 출현율이 왜곡되지 않게) */
   function computeStatsFromRounds(roundList) {
     var rounds = roundList.slice().sort(function (a, b) { return b.r - a.r; });
     var latest = rounds[0];
-    var roundCount = latest.r;
+    var roundCount = rounds.length;
     var mainCounts = [];
     var bonusCounts = [];
     for (var n = 1; n <= 45; n++) { mainCounts[n] = 0; bonusCounts[n] = 0; }
@@ -3407,6 +3610,8 @@
         d: typeof x.d === 'string' ? x.d : '',
         w: typeof x.w === 'number' ? x.w : 0,
         p: typeof x.p === 'number' ? x.p : 0,
+        p2: typeof x.p2 === 'number' ? x.p2 : 0,
+        p3: typeof x.p3 === 'number' ? x.p3 : 0,
         n: x.n.slice(),
         b: typeof x.b === 'number' ? x.b : 0
       });
@@ -3414,12 +3619,25 @@
     return out;
   }
 
+  /* 공식 최신 회차 다음 번호부터 빈틈없이 이어지는 수동 회차만 남긴다.
+   * (예: 공식 1256회에 수동 1300회처럼 건너뛴 회차가 들어가면 회차 표시와 통계가 왜곡된다) */
+  function consecutiveManualRounds(list, officialLatest) {
+    var above = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.r > officialLatest; })
+      .sort(function (a, b) { return a.r - b.r; });
+    var kept = [];
+    var expect = officialLatest + 1;
+    above.forEach(function (m) {
+      if (m.r === expect) { kept.push(m); expect++; }
+    });
+    return kept;
+  }
+
   /* 현재 officialData + manualRounds 로 화면용 데이터(D/stats/풀/역대 목록)를 다시 만든다. */
   function composeData() {
     var officialLatest = officialData.latestRound;
-    var kept = manualRounds.filter(function (m) { return m.r > officialLatest; });
+    var kept = consecutiveManualRounds(manualRounds, officialLatest);
     if (kept.length !== manualRounds.length) {
-      manualRounds = kept;           // 공식 데이터에 흡수된 수동 항목은 자동 정리
+      manualRounds = kept;           // 공식 데이터에 흡수됐거나 건너뛴 수동 항목은 자동 정리
       persistManualRounds();
     }
     var merged;
@@ -3430,7 +3648,7 @@
       officialData.rounds.forEach(function (x) { byR[x.r] = x; });
       kept.forEach(function (m) {
         if (!byR[m.r]) {
-          byR[m.r] = { r: m.r, d: m.d, w: m.w, p: m.p, n: m.n.slice(), b: m.b };
+          byR[m.r] = { r: m.r, d: m.d, w: m.w, p: m.p, p2: m.p2 || 0, p3: m.p3 || 0, n: m.n.slice(), b: m.b };
         }
       });
       var all = Object.keys(byR).map(function (k) { return byR[k]; });
@@ -3451,6 +3669,7 @@
     roundsData = buildRoundsData(D.rounds);
     roundMap = {};
     for (var ri = 0; ri < roundsData.length; ri++) roundMap[roundsData[ri].r] = roundsData[ri];
+    savedHistoryCache = {};   // 회차 내용이 바뀌면(수동 정정·공식 흡수) 저장 번호 이력 캐시를 비운다
   }
 
   /* 시작 시 캐시 우선 적용: 내장 데이터보다 최신 회차 캐시가 있으면 먼저 사용 */
@@ -3512,10 +3731,9 @@
         if (clean.latestRound < officialData.latestRound) return; // 더 오래된 데이터는 무시
         persistCacheData(clean);
         var same = clean.latestRound === officialData.latestRound &&
-          clean.rounds.length === officialData.rounds.length &&
-          clean.latestNumbers.join(',') === officialData.latestNumbers.join(',') &&
-          clean.latestBonus === officialData.latestBonus;
-        if (same) return;                                         // 이미 같은 회차
+          clean.latestDate === officialData.latestDate &&
+          roundsFingerprint(clean.rounds) === roundsFingerprint(officialData.rounds);
+        if (same) return;                                         // 내용까지 완전히 같은 데이터
         officialData = clean;
         var prevRound = D.latestRound;
         composeData();                                            // 공식에 흡수된 수동 회차 자동 정리 포함
@@ -4593,6 +4811,8 @@
       saveSets(STORE[kind], setsState[kind]);
     });
     ensureRoundStored();
+    // 필터를 바꿔 새로 뽑을 때도 직전 번호 스냅샷을 남긴다(다시 뽑기·전체 다시 뽑기와 같은 규칙).
+    if (setsState.hot && setsState.hot[0]) recordDraw(setsState.hot[0], '필터 변경');
     renderAllSets(true);
     renderFixedNotice();
     showToast((name === 'spread' ? '당첨금 분산 방지' : '균형 필터') +
@@ -4813,30 +5033,68 @@
     if (m < 10000) return (m / 1000).toFixed(1) + 'km';
     return Math.round(m / 1000) + 'km';
   }
+  /* 검색어·주소 공통 정규화: 소문자, 쉼표·괄호·가운뎃점 → 공백, 행정구역 약칭 통일, 공백 정리. */
   function normalizeShopText(s) {
-    return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').replace(/^ | $/g, '');
-  }
-  /* '대림동'처럼 동·읍·면 이름으로 보이는 검색어는 단어가 통째로 같을 때만 맞춘다.
-     ('대림동'이 도로명 '대림동산길'에 걸리는 것을 막는다) */
-  function shopTokenMatches(r, token) {
-    var hay = normalizeShopText(r[2] + ' (' + r[6] + ') ' + r[1]).replace(/[(),.\/]/g, ' ');
-    var words = hay.split(' ');
-    for (var i = 0; i < words.length; i++) {
-      if (words[i] === token) return true;
+    var v = String(s == null ? '' : s).toLowerCase();
+    v = v.replace(/[(),.\/·]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    var aliases = normalizeShopText.aliases || (normalizeShopText.aliases = [
+      ['서울특별시', '서울'], ['서울시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'],
+      ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'],
+      ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'],
+      ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'],
+      ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주'], ['제주도', '제주']
+    ]);
+    for (var i = 0; i < aliases.length; i++) {
+      v = v.split(aliases[i][0]).join(aliases[i][1]);
     }
-    if (token.length >= 2 && /(동|읍|면|가|리)$/.test(token)) return false;
-    return hay.indexOf(token) !== -1;
+    return v.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  /* 토큰 하나가 판매점 행과 맞는지.
+   *  - 상호: 부분 일치 + 초성 검색(ㄷㄹㄷ 등).
+   *  - 주소·동: 주소 문자열 부분 일치. 단 '대림동'처럼 동·읍·면·가·리로 끝나는 3글자 이상 토큰은
+   *    단어가 통째로 같을 때만 맞춘다('대림동'이 도로명 '대림동산길'·상호 '대림동산가게'에 걸리는 것을 막는다).
+   *  - '우리'처럼 2글자 토큰은 동 이름 규칙을 적용하지 않고 상호·주소 부분 검색을 그대로 쓴다.
+   *    (그래서 '우리복권' 같은 상호도 찾을 수 있다) */
+  function shopTokenMatches(r, token) {
+    if (!token) return true;
+    var nameNorm = normalizeShopText(r[1]);
+    var addrNorm = normalizeShopText(r[2]);
+    var dongNorm = normalizeShopText(r[6]);
+    var addrHay = (addrNorm + ' ' + dongNorm).replace(/^ | $/g, '');
+    var dongLike = token.length >= 3 && /(동|읍|면|가|리)$/.test(token);
+    if (dongLike) {
+      var words = (addrHay + ' ' + nameNorm).split(' ');
+      for (var i = 0; i < words.length; i++) {
+        if (words[i] === token) return true;
+      }
+      return false;
+    }
+    if (nameNorm.indexOf(token) !== -1) return true;
+    if (/^[ㄱ-ㅎ]+$/.test(token)) {
+      // 초성 검색: 한글 음절을 초성 문자열로 바꿔 비교 (예: 대림동복권 → ㄷㄹㄷㅂㄱ)
+      var choSet = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+      var compact = nameNorm.replace(/\s+/g, '');
+      var cho = '';
+      for (var c = 0; c < compact.length; c++) {
+        var code = compact.charCodeAt(c) - 0xAC00;
+        if (code >= 0 && code < 11172) cho += choSet.charAt(Math.floor(code / 588));
+        else cho += compact.charAt(c);
+      }
+      if (cho.indexOf(token) !== -1) return true;
+    }
+    return addrHay.indexOf(token) !== -1;
   }
   function searchShops(query) {
     var q = normalizeShopText(query);
     if (!q) return [];
-    var tokens = q.split(' ');
+    var tokens = q.split(' ').filter(function (t) { return !!t; });
+    if (!tokens.length) return [];
     var out = [];
     for (var i = 0; i < shopRows.length; i++) {
       var r = shopRows[i];
       var ok = true;
       for (var t = 0; t < tokens.length; t++) {
-        if (tokens[t] && !shopTokenMatches(r, tokens[t])) { ok = false; break; }
+        if (!shopTokenMatches(r, tokens[t])) { ok = false; break; }
       }
       if (ok) out.push(r);
     }
@@ -4945,7 +5203,9 @@
     navigator.geolocation.getCurrentPosition(function (pos) {
       try { shopLocBtn.disabled = false; } catch (e) {}
       var c = pos && pos.coords;
-      if (!c || typeof c.latitude !== 'number' || typeof c.longitude !== 'number') {
+      if (!c || typeof c.latitude !== 'number' || typeof c.longitude !== 'number' ||
+          !isFinite(c.latitude) || !isFinite(c.longitude) ||
+          c.latitude < -90 || c.latitude > 90 || c.longitude < -180 || c.longitude > 180) {
         setShopStatus('현재 위치를 확인하지 못했어요. 아래 검색으로 판매점을 찾아보세요.', true);
         return;
       }
@@ -5074,9 +5334,11 @@
   function winRowHtml(x) {
     var isManual = !!manualSet[x.r];
     var count = x.w > 0 ? '1등 ' + x.w + '명' : '1등 없음';
-    var prize = (x.w > 0 && x.p > 0)
-      ? '1인당 ' + formatWon(x.p)
-      : '1등 당첨자 없음 · 다음 회차로 이월';
+    var prize;
+    if (x.w > 0 && x.p > 0) prize = '1인당 ' + formatWon(x.p);
+    else if (x.w > 0) prize = '1인당 당첨금 미입력';            // "1등 3명" 과 "당첨자 없음·이월" 이 함께 나오지 않게
+    else if (x.p > 0) prize = '1인당 ' + formatWon(x.p) + ' · 당첨자 수 미입력';
+    else prize = '1등 당첨자 없음 · 다음 회차로 이월';
     var balls = '';
     for (var i = 0; i < x.n.length; i++) balls += ballHtml(x.n[i]);
     return '<li class="win-row' + (isManual ? ' is-manual' : '') + '">' +
@@ -5694,11 +5956,20 @@
 
   /* ---------- 내 번호 저장함 ----------
    * 추천 조합이나 직접 입력한 번호를 이름과 함께 localStorage에 저장한다.
-   * 저장 키: lotto_saved_sets — [{ id, name, nums:[6개], created:'YYYY-MM-DD' }] */
+   * 저장 키: lotto_saved_sets — [{ id, name, nums:[6개], created:'YYYY-MM-DD', round:회차|0, mode:'auto'|'semi'|'manual'|'' }]
+   *   round: QR로 찍어 저장한 용지면 그 용지의 회차, 일반 저장 번호는 0(최신 회차 기준).
+   *   mode: QR 게임별 자동·반자동·수동 선택(선택 사항 — 고르지 않으면 ''). */
   var SAVED_KEY = 'lotto_saved_sets';
   var SAVED_NAME_MAX = 24;
+  var QR_MODE_LABELS = { auto: '자동', semi: '반자동', manual: '수동' };
   var savedSets = [];
-  var pendingSave = null;   // 저장 모달에서 저장할 번호 { nums, source }
+  var pendingSave = null;   // 저장 모달에서 저장할 번호 { nums, source, round, mode }
+  function cleanQrMode(m) {
+    return (m === 'auto' || m === 'semi' || m === 'manual') ? m : '';
+  }
+  function cleanSavedRound(r) {
+    return (isInt(r) && r >= 1 && r <= 9999) ? r : 0;
+  }
 
   function makeSavedId() {
     return 'sv' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
@@ -5723,7 +5994,9 @@
             id: (typeof x.id === 'string' && x.id) ? x.id : makeSavedId(),
             name: cleanSavedName(x.name, '내 번호 ' + (out.length + 1)),
             nums: nums,
-            created: (typeof x.created === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.created)) ? x.created : ''
+            created: (typeof x.created === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.created)) ? x.created : '',
+            round: cleanSavedRound(x.round),
+            mode: cleanQrMode(x.mode)
           });
         });
       }
@@ -5733,28 +6006,33 @@
   function persistSaved() {
     try { writeStore(SAVED_KEY, JSON.stringify(savedSets)); } catch (e) {}
   }
-  function findDuplicateSaved(nums) {
+  function findDuplicateSaved(nums, round) {
     var key = nums.join(',');
+    var r = cleanSavedRound(round);
     for (var i = 0; i < savedSets.length; i++) {
-      if (savedSets[i].nums.join(',') === key) return savedSets[i];
+      if (savedSets[i].nums.join(',') === key && (savedSets[i].round || 0) === r) return savedSets[i];
     }
     return null;
   }
-  function addSavedSet(nums, name) {
+  function addSavedSet(nums, name, round, mode) {
     var clean = cleanMainNumbers(nums);
     if (!clean) return { error: '1~45 사이 번호 6개를 중복 없이 넣어 주세요.' };
-    var dup = findDuplicateSaved(clean);
+    var r = cleanSavedRound(round);
+    var dup = findDuplicateSaved(clean, r);
     if (dup) return { error: '같은 번호가 이미 저장돼 있어요 (' + dup.name + ')' };
     var item = {
       id: makeSavedId(),
       name: cleanSavedName(name, '내 번호 ' + (savedSets.length + 1)),
       nums: clean,
-      created: isoFromDate(new Date())
+      created: isoFromDate(new Date()),
+      round: r,
+      mode: cleanQrMode(mode)
     };
     savedSets.unshift(item);
     persistSaved();
     renderSavedList();
     syncWidgetToNative();
+    syncResultAlertToNative();
     return { item: item };
   }
   function deleteSavedSet(id) {
@@ -5764,6 +6042,7 @@
     persistSaved();
     renderSavedList();
     syncWidgetToNative();
+    syncResultAlertToNative();
     showToast('저장한 번호를 삭제했어요');
   }
 
@@ -5828,9 +6107,13 @@
     savedSets.forEach(function (item) {
       var li = el('li', 'saved-item');
       li.setAttribute('data-id', item.id);
+      var itemRound = item.round || 0;
+      var itemRec = itemRound ? (roundMap[itemRound] || null) : rec;   // QR 용지 저장은 그 용지 회차로 대조
 
       var top = el('div', 'saved-top');
       top.appendChild(el('span', 'saved-name', item.name));
+      if (itemRound) top.appendChild(el('span', 'saved-round-tag', '제' + itemRound + '회'));
+      if (item.mode) top.appendChild(el('span', 'saved-mode-tag', QR_MODE_LABELS[item.mode] || item.mode));
       var del = el('button', 'saved-del', '삭제');
       del.type = 'button';
       del.setAttribute('aria-label', item.name + ' 삭제');
@@ -5844,8 +6127,9 @@
       item.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
       li.appendChild(balls);
 
-      var jug = rec ? judgeNumbers(item.nums, rec) : null;
-      if (jug) li.appendChild(gradeRowEl(jug, rec, { nums: item.nums, name: item.name, source: 'saved' }));
+      var jug = itemRec ? judgeNumbers(item.nums, itemRec) : null;
+      if (jug) li.appendChild(gradeRowEl(jug, itemRec, { nums: item.nums, name: item.name, source: 'saved' }));
+      else if (itemRound) li.appendChild(el('div', 'saved-result-text', '제' + itemRound + '회는 아직 추첨 전이에요. 토요일 추첨 후 결과를 알려 드려요.'));
 
       var isWidget = item.id === getWidgetItemId();
       var acts = el('div', 'saved-actions');
@@ -6081,6 +6365,7 @@
   var QR_MAX_GAMES = 5;
   var qrParsed = null;       // 마지막으로 읽은 용지 QR { round, games }
   var qrManualRound = null;  // 직접 입력 대조에 쓸 회차 (용지 QR을 읽었을 때 그 회차)
+  var qrGameModes = [];      // 게임별 자동·반자동·수동 선택 ('' = 미선택). QR에는 없는 정보라 선택 사항
 
   function decodeQrGame(s12) {
     if (!/^\d{12}$/.test(s12)) return null;
@@ -6240,11 +6525,37 @@
         li.appendChild(el('div', 'saved-result-text', '제' + parsed.round + '회 당첨번호 데이터가 아직 없어요.'));
       }
 
+      // 게임별 자동·반자동·수동 (선택 사항 — 고르지 않고 그냥 저장해도 대조·알림에 지장 없음)
+      var modeRow = el('div', 'qr-mode-row');
+      modeRow.setAttribute('role', 'group');
+      modeRow.setAttribute('aria-label', '게임 ' + (i + 1) + ' 방식 선택 (선택)');
+      modeRow.appendChild(el('span', 'qr-mode-label', '방식 (선택)'));
+      var modeBtns = [];
+      ['auto', 'semi', 'manual'].forEach(function (key) {
+        var mb = el('button', 'qr-mode-btn', QR_MODE_LABELS[key]);
+        mb.type = 'button';
+        mb.setAttribute('data-mode', key);
+        mb.setAttribute('aria-pressed', qrGameModes[i] === key ? 'true' : 'false');
+        if (qrGameModes[i] === key) mb.classList.add('is-on');
+        mb.setAttribute('aria-label', '게임 ' + (i + 1) + ' ' + QR_MODE_LABELS[key] + ' 선택');
+        mb.addEventListener('click', function () {
+          qrGameModes[i] = (qrGameModes[i] === key) ? '' : key;
+          modeBtns.forEach(function (b) {
+            var on = qrGameModes[i] === b.getAttribute('data-mode');
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.classList.toggle('is-on', on);
+          });
+        });
+        modeBtns.push(mb);
+        modeRow.appendChild(mb);
+      });
+      li.appendChild(modeRow);
+
       var saveBtn = el('button', 'btn soft set-save', '저장함에 저장');
       saveBtn.type = 'button';
       saveBtn.setAttribute('aria-label', 'QR ' + (i + 1) + '번째 게임을 저장함에 저장');
       saveBtn.addEventListener('click', function () {
-        openSaveDialog(nums, 'QR 제' + parsed.round + '회 ' + (i + 1) + '번째 게임');
+        openSaveDialog(nums, 'QR 제' + parsed.round + '회 ' + (i + 1) + '번째 게임', parsed.round, qrGameModes[i] || '');
       });
       li.appendChild(saveBtn);
       ul.appendChild(li);
@@ -6259,6 +6570,7 @@
     var parsed = parseLottoQrPayload(text);
     if (!parsed) {
       qrParsed = null;
+      qrGameModes = [];
       box.textContent = '';
       box.hidden = false;
       box.appendChild(el('p', 'qr-raw', 'QR은 읽었지만 동행복권 로또 용지 QR 형식이 아니에요. 아래 번호 직접 입력으로 대조해 주세요.'));
@@ -6268,6 +6580,7 @@
     }
     qrParsed = parsed;
     qrManualRound = parsed.round;
+    qrGameModes = [];
     setQrStatus('QR을 읽었어요 · 제' + parsed.round + '회 · ' + parsed.games.length + '게임');
     renderQrResult(box, parsed);
   }
@@ -6616,7 +6929,7 @@
     }
   }
   function refreshRemindPermStatus() {
-    if (!nativePlugin()) { remindPermGranted = null; renderRemindPerm(); return; }
+    if (!nativePlugin()) { remindPermGranted = null; renderRemindPerm(); renderResultAlertUI(); return; }
     nativeCall('getStatus').then(function (st) {
       if (!st) return;
       remindPermGranted = !!st.notifications;
@@ -6629,6 +6942,7 @@
         syncWidgetToNative();
       }
       renderRemindPerm();
+      renderResultAlertUI();
     });
   }
   function ensureNotificationPermission() {
@@ -6637,6 +6951,8 @@
       if (res && typeof res.granted === 'boolean') {
         remindPermGranted = res.granted;
         renderRemindPerm();
+        renderResultAlertUI();
+        if (remindPermGranted) runNativeResultCheck();
       } else {
         refreshRemindPermStatus();
       }
@@ -6751,13 +7067,252 @@
     if (btn) btn.addEventListener('click', toggleBoughtThisWeek);
   }
 
+  /* ---------- 토요일 당첨 결과 알림 ----------
+   * 저장해 둔 번호(① QR로 찍어 저장한 용지 — 그 용지의 회차 기준, ② 「내 번호」 저장함 — 최신 회차 기준)의
+   * 당첨 결과를 매주 토요일 추첨 후에 Android 알림으로 알려 준다.
+   *  - 설정: lotto_result_alert ('0'=끄기, 그 외=켜기 — 기본 켜짐)
+   *  - 알림 문구·물건 목록은 아래 RESULT_ALERT_TEMPLATES / RESULT_ALERT_ITEMS 한 곳만 고치면 된다.
+   *    같은 내용을 syncResultAlert 로 네이티브에 넘겨, 토요일 밤에는 WebView 없이도
+   *    네이티브(ResultAlertEngine)가 공개 당첨번호 JSON 을 받아 결과를 계산·알림한다.
+   *  - 계산은 모두 기기 안에서 하고, 네트워크로는 공개 당첨번호 데이터만 받는다(번호·결과 전송 없음). */
+  var RESULT_ALERT_KEY = 'lotto_result_alert';
+  var resultAlertEnabled = true;
+
+  /* 2026-12-30 이종현님 확정 문구(1~5등·낙섬).
+   *  - {prize}: 이번 회차 당첨금(1~3등, 만 원 단위 반올림), {avg}: 최근 10회 평균 수령 금액, {item}: 금액대 물건
+   *  - 알림이 뜰 때마다 문구 틀과 물건을 무작위로 고르고, 바로 전에 쓴 것과 같으면 다시 뽑는다.
+   *  - 4등 50,000원·5등 5,000원은 고정, 1~3등은 그 회차 데이터의 변동 금액을 그대로 보여 준다. */
+  var RESULT_ALERT_TEMPLATES = {
+    '0': { title: '아쉽네요, 다음 주에 또 노려 봐요.', templates: [] },
+    '1': { title: '대박! 1등 당첨!', templates: [
+      '이번 회차 {prize}, 최근 평균 {avg}… 혹시 저 한 끼만 사 주시면 안 될까요? 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}… 저는 커피 한 잔이면 충분해요. 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}… 옆에서 구경만 해도 좋아요. 진심으로 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}… 저도 꿈은 크게 꿔 봐야겠네요. 부럽습니다!'
+    ] },
+    '2': { title: '대박! 2등 당첨!', templates: [
+      '이번 회차 {prize}, 최근 평균 {avg}이야. 이 정도면 {item} 하나는 거뜬하겠네요. 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. 이 정도면 {item}도 고민 없이 살 수 있겠어요. 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. {item} 생각이 절로 나는 금액이네요. 부럽습니다!',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. {item} 하나 장만하기 딱 좋은 금액이네요!'
+    ] },
+    '3': { title: '3등 당첨! 축하해요!', templates: [
+      '이번 회차 {prize}, 최근 평균 {avg}이야. 이 정도면 {item} 하나 살 수 있겠네요.',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. 이 정도면 {item} 하나 장만해도 좋겠네요.',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. {item} 생각이 절로 나는 금액이네요.',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. 이 정도면 {item} 하나는 거뜬하겠어요.',
+      '이번 회차 {prize}, 최근 평균 {avg}이야. {item} 사고도 남겠는데요?'
+    ] },
+    '4': { title: '축하해요! 4등 5만 원 당첨!', templates: [
+      '5만 원이면 {item} 하나 살 수 있겠네. 부럽습니다!',
+      '5만 원이면 {item} 하나 장만하기 딱 좋겠네. 부럽습니다!',
+      '{item} 생각이 절로 나네. 5만 원이면 충분해. 부럽습니다!',
+      '5만 원이면 {item} 하나는 넉넉히 사겠네. 부럽습니다!'
+    ] },
+    '5': { title: '축하해요! 5등 5천 원 당첨!', templates: [
+      '다음 주에도 한 번 더 기분 좋은 상상해 보세요'
+    ] }
+  };
+  /* 금액대별 물건 목록 — 이름만 늘어놓으면 알림 문구에 바로 반영된다. */
+  var RESULT_ALERT_ITEMS = {
+    '1': ['아파트 한 채', '최고급 세단', '가족과 함께하는 세계여행', '오랫동안 꿈꿔 온 집', '원하는 동네 아파트'],
+    '2': ['자동차 한 대', '전세 보증금 한 몫', '가족 해외여행 몇 번', '최신 가전 풀세트', '노트북과 카메라 풀세팅'],
+    '3': ['최신형 스마트폰', '명품 가방', '노트북', '최신 가전제품', '해외여행 경비', '태블릿 PC', '게임 콘솔', '명품 지갑'],
+    '4': ['무선 이어폰', '목·어깨 마사지기', '향수·핸드크림 세트', '텀블러', '견과류 선물세트', '올리브영 기프트카드', '립글로우', '미니 마사지건', '드립백 커피 세트', '전기포트', '무드등']
+  };
+  var RESULT_ALERT_AVG_ROUNDS = 10;   // 평균 수령 금액: 최근 10회 평균
+  var RESULT_ALERT_PRIZE_FIXED = { '4': 50000, '5': 5000 };
+
+  function loadResultAlertSetting() {
+    resultAlertEnabled = readStore(RESULT_ALERT_KEY) !== '0';   // 기본 켜짐
+  }
+  function persistResultAlertSetting() {
+    writeStore(RESULT_ALERT_KEY, resultAlertEnabled ? '1' : '0');
+  }
+  function commaDigits(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  /* 금액을 '약 123만 원'처럼 만 원 단위로 반올림해 읽기 좋게 (1,234,567 → 약 123만 원). */
+  function formatWonApprox(v) {
+    v = Math.floor(Number(v) || 0);
+    if (v <= 0) return '0원';
+    var man = Math.round(v / 10000);
+    if (man <= 0) return '약 ' + commaDigits(v) + ' 원';
+    var eok = Math.floor(man / 10000);
+    var rest = man % 10000;
+    var parts = [];
+    if (eok > 0) parts.push(commaDigits(eok) + '억');
+    if (rest > 0) parts.push(commaDigits(rest) + '만');
+    return '약 ' + parts.join(' ') + ' 원';
+  }
+  /* 최근 N회의 1·2·3등 1인당 당첨금 평균 (금액이 0인 회차는 평균에서 뺀다). */
+  function averagePrizes(rounds, count) {
+    var n = count || RESULT_ALERT_AVG_ROUNDS;
+    var fields = { '1': 'p', '2': 'p2', '3': 'p3' };
+    var sums = { '1': 0, '2': 0, '3': 0 };
+    var cnts = { '1': 0, '2': 0, '3': 0 };
+    var arr = Array.isArray(rounds) ? rounds : [];
+    for (var i = 0; i < arr.length && i < n; i++) {
+      var rec = arr[i];
+      if (!rec) continue;
+      for (var rank = 1; rank <= 3; rank++) {
+        var key = String(rank);
+        var val = Number(rec[fields[key]] || 0);
+        if (isFinite(val) && val > 0) { sums[key] += val; cnts[key]++; }
+      }
+    }
+    var out = {};
+    for (var r = 1; r <= 3; r++) {
+      out[String(r)] = cnts[String(r)] > 0 ? Math.round(sums[String(r)] / cnts[String(r)]) : 0;
+    }
+    return out;
+  }
+  function resultAlertPrizeFor(rank, rec) {
+    if (!rec) return 0;
+    if (rank === 1) return rec.p > 0 ? Math.floor(rec.p) : 0;
+    if (rank === 2) return rec.p2 > 0 ? Math.floor(rec.p2) : 0;
+    if (rank === 3) return rec.p3 > 0 ? Math.floor(rec.p3) : 0;
+    return RESULT_ALERT_PRIZE_FIXED[String(rank)] || 0;
+  }
+  /* 등수 하나의 알림 문구. tplIdx·itemIdx 를 주면 그 순번을 쓰고(미리보기·테스트), 없으면 무작위로 뽑는다. */
+  function composeResultAlertMessage(rank, amount, avg, tplIdx, itemIdx) {
+    var key = String(rank);
+    var def = RESULT_ALERT_TEMPLATES[key] || RESULT_ALERT_TEMPLATES['0'];
+    var tpls = def.templates || [];
+    var body = '';
+    if (tpls.length) {
+      var ti = (tplIdx == null) ? randInt(tpls.length) : (((tplIdx % tpls.length) + tpls.length) % tpls.length);
+      var t = tpls[ti];
+      if (avg > 0) t = t.split('{avg}').join(formatWonApprox(avg));
+      else t = t.split(', 최근 평균 {avg}').join('');
+      t = t.split('{prize}').join(amount > 0 ? formatWonApprox(amount) : '회차별 변동 금액');
+      if (t.indexOf('{item}') !== -1) {
+        var items = RESULT_ALERT_ITEMS[key] || [];
+        var ilen = Math.max(1, items.length);
+        var ii = (itemIdx == null) ? randInt(ilen) : (((itemIdx % ilen) + ilen) % ilen);
+        t = t.split('{item}').join(items.length ? items[ii] : '기분 좋은 선물');
+      }
+      body = t;
+    }
+    return { title: def.title, body: body };
+  }
+  function buildResultAlertMessagesPayload() {
+    var byRank = {};
+    Object.keys(RESULT_ALERT_TEMPLATES).forEach(function (k) {
+      byRank[k] = { title: RESULT_ALERT_TEMPLATES[k].title, templates: RESULT_ALERT_TEMPLATES[k].templates.slice() };
+    });
+    return { byRank: byRank, items: RESULT_ALERT_ITEMS };
+  }
+  function buildResultAlertTargets() {
+    var out = [];
+    savedSets.forEach(function (s) {
+      out.push({ name: s.name, nums: s.nums.slice(), round: s.round || 0 });
+    });
+    return out;
+  }
+  function syncResultAlertToNative() {
+    if (!nativePlugin()) return;
+    var payload = {
+      enabled: resultAlertEnabled,
+      currentLatestRound: officialData.latestRound,   // 공식 최신 회차 기준 (수동 회차에 휘둘리지 않게)
+      targets: buildResultAlertTargets(),
+      messages: buildResultAlertMessagesPayload()
+    };
+    nativeCall('syncResultAlert', { config: JSON.stringify(payload) });
+  }
+  function runNativeResultCheck() {
+    if (!nativePlugin() || !resultAlertEnabled) return;
+    nativeCall('runResultCheck');
+  }
+  function toggleResultAlert() {
+    resultAlertEnabled = !resultAlertEnabled;
+    persistResultAlertSetting();
+    syncResultAlertToNative();
+    renderResultAlertUI();
+    if (resultAlertEnabled) {
+      if (remindPermGranted !== true) ensureNotificationPermission();
+      nativeCall('runResultCheck');
+      showToast('토요일 당첨 결과 알림을 켰어요');
+    } else {
+      showToast('토요일 당첨 결과 알림을 껐어요');
+    }
+  }
+  function renderResultAlertPreview() {
+    var box = document.getElementById('resultAlertPreview');
+    if (!box) return;
+    box.textContent = '';
+    box.appendChild(el('p', 'result-preview-title', '이런 알림이 와요 (예시 금액) · 알림마다 문구와 물건이 바뀌어요'));
+    var samples = [
+      ['1', 2011550000, 1890000000],
+      ['2', 66170000, 63000000],
+      ['3', 1234000, 1180000],
+      ['4', 50000, 0],
+      ['5', 5000, 0],
+      ['0', 0, 0]
+    ];
+    var ul = el('ul', 'result-preview-list');
+    samples.forEach(function (s) {
+      var msg = composeResultAlertMessage(s[0], s[1], s[2], 0, 0);
+      var li = el('li', 'result-preview-row');
+      li.appendChild(el('span', 'result-preview-rank', s[0] === '0' ? '낙섬' : s[0] + '등'));
+      li.appendChild(el('span', 'result-preview-text', msg.title + (msg.body ? ' ' + msg.body : '')));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  function renderResultAlertUI() {
+    var toggle = document.getElementById('resultAlertToggle');
+    var stateEl = document.getElementById('resultAlertState');
+    var targetsEl = document.getElementById('resultAlertTargets');
+    var permBox = document.getElementById('resultPerm');
+    var permText = document.getElementById('resultPermText');
+    var permBtn = document.getElementById('resultPermBtn');
+    if (toggle) {
+      toggle.setAttribute('aria-checked', resultAlertEnabled ? 'true' : 'false');
+      toggle.classList.toggle('is-on', resultAlertEnabled);
+    }
+    if (stateEl) stateEl.textContent = resultAlertEnabled ? '켜짐' : '꺼짐';
+    if (targetsEl) {
+      var qrCount = 0;
+      savedSets.forEach(function (s) { if (s.round) qrCount++; });
+      if (!savedSets.length) {
+        targetsEl.textContent = '아직 저장한 번호가 없어요. QR로 찍어 저장하거나 「내 번호」에 번호를 저장하면 토요일에 결과를 알려 드려요.';
+      } else {
+        var t = '알림 대상 ' + savedSets.length + '개 (QR 용지 저장 ' + qrCount + '개 · 내 번호 ' + (savedSets.length - qrCount) + '개)';
+        if (qrCount) t += ' · QR 용지는 그 용지의 회차에, 일반 저장 번호는 최신 회차에 맞춰 알려 드려요.';
+        t += ' · 그 회차에 저장된 번호가 없으면 알림이 오지 않아요.';
+        targetsEl.textContent = t;
+      }
+    }
+    if (permBox) {
+      if (!nativePlugin()) {
+        permBox.hidden = false;
+        if (permText) permText.textContent = '토요일 당첨 결과 알림은 Android 앱에서 받을 수 있어요. 지금은 설정만 저장돼요.';
+        if (permBtn) permBtn.hidden = true;
+      } else if (remindPermGranted === false) {
+        permBox.hidden = false;
+        if (permText) permText.textContent = '알림 권한이 없어요. 토요일 당첨 결과 알림을 받으려면 알림 권한을 허용해 주세요.';
+        if (permBtn) permBtn.hidden = false;
+      } else {
+        permBox.hidden = true;
+      }
+    }
+    renderResultAlertPreview();
+  }
+  function bindResultAlert() {
+    var toggle = document.getElementById('resultAlertToggle');
+    if (toggle) toggle.addEventListener('click', toggleResultAlert);
+    var permBtn = document.getElementById('resultPermBtn');
+    if (permBtn) permBtn.addEventListener('click', ensureNotificationPermission);
+  }
+
   /* 추천 조합 카드의 '저장' 버튼 → 이름을 붙이는 모달 */
-  function openSaveDialog(set, sourceLabel) {
-    pendingSave = { nums: set.slice(), source: sourceLabel || '' };
+  function openSaveDialog(set, sourceLabel, round, mode) {
+    pendingSave = { nums: set.slice(), source: sourceLabel || '', round: cleanSavedRound(round), mode: cleanQrMode(mode) };
     openModal('savenum', document.activeElement);
   }
   function buildSaveModal(body) {
-    var p = pendingSave || { nums: [], source: '' };
+    var p = pendingSave || { nums: [], source: '', round: 0, mode: '' };
     body.appendChild(el('p', 'm-intro',
       '이름을 붙여 내 번호 저장함에 보관해요. 이름을 비워 두면 자동으로 붙여요.'));
     var balls = el('div', 'saved-balls saved-preview');
@@ -6766,6 +7321,10 @@
     p.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
     body.appendChild(balls);
     if (p.source) body.appendChild(el('p', 'm-foot', p.source));
+    var tagBits = [];
+    if (p.round) tagBits.push('제' + p.round + '회 용지');
+    if (p.mode) tagBits.push('방식: ' + (QR_MODE_LABELS[p.mode] || p.mode));
+    if (tagBits.length) body.appendChild(el('p', 'm-foot', tagBits.join(' · ')));
 
     var field = el('label', 'manual-field');
     field.appendChild(el('span', 'manual-label', '이름 (선택)'));
@@ -6796,7 +7355,7 @@
     body.appendChild(actions);
 
     function confirmSave() {
-      var res = addSavedSet(p.nums, input.value);
+      var res = addSavedSet(p.nums, input.value, p.round, p.mode);
       if (res.error) { errEl.textContent = res.error; errEl.hidden = false; return; }
       closeModal();
       showToast('저장함에 저장했어요: ' + res.item.name);
@@ -7082,6 +7641,7 @@
     var box = el('div', 'manual-box');
     box.id = 'manualFormBox';
     box.hidden = true;
+    var editingRound = null;   // 수정 중인 원래 회차(회차 번호를 바꿔 저장할 때 원래 회차를 지우기 위해)
 
     box.appendChild(el('p', 'm-foot',
       '오프라인일 때 직접 최신 회차를 넣어 둘 수 있어요. 1~45 숫자 6개와 보너스 1개를 입력하세요.'));
@@ -7221,6 +7781,7 @@
     }
     function setBoxOpen(open) {
       box.hidden = !open;
+      if (!open) editingRound = null;
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.textContent = open ? '회차 직접 추가 닫기' : '+ 회차 직접 추가';
     }
@@ -7231,6 +7792,7 @@
     }
     function fillForm(m) {
       setBoxOpen(true);
+      editingRound = m.r;
       roundInput.value = String(m.r);
       dateInput.value = m.d || '';
       for (var k = 0; k < 6; k++) numInputs[k].value = String(m.n[k]);
@@ -7243,11 +7805,22 @@
     }
     function deleteManualRound(r) {
       manualRounds = manualRounds.filter(function (m) { return m.r !== r; });
+      if (editingRound === r) { editingRound = null; setBoxOpen(false); resetFormValues(); }
       persistManualRounds();
       var prevRound = D.latestRound;
       composeData();
       refreshAfterDataChange(prevRound);
       showToast('제' + r + '회 수동 회차를 삭제했어요');
+    }
+    function resetFormValues() {
+      roundInput.value = String(D.latestRound + 1);
+      dateInput.value = addDaysIso(D.latestDate, 7);
+      for (var k = 0; k < 6; k++) numInputs[k].value = '';
+      bonusInput.value = '';
+      wInput.value = '';
+      pInput.value = '';
+      clearError();
+      syncSaveLabel();
     }
     function collectInput() {
       var rText = String(roundInput.value || '').trim();
@@ -7256,6 +7829,12 @@
       if (r < 1 || r > 9999) return { error: '회차 번호는 1~9999 사이 숫자로 넣어 주세요.' };
       if (r <= officialData.latestRound) {
         return { error: '제' + r + '회는 이미 공식 데이터에 있어요. ' + (officialData.latestRound + 1) + '회 이상만 직접 넣을 수 있어요.' };
+      }
+      // 공식 최신 다음 회차부터 빈틈없이 이어지는 번호만 허용한다(건너뛴 회차는 통계·회차 표시를 왜곡).
+      var chainLen = consecutiveManualRounds(manualRounds, officialData.latestRound).length;
+      var nextAddable = officialData.latestRound + chainLen + 1;
+      if (r > nextAddable) {
+        return { error: '수동 회차는 ' + (officialData.latestRound + 1) + '회부터 차례대로 넣을 수 있어요. 지금 넣을 수 있는 회차는 제' + nextAddable + '회까지예요.' };
       }
       var vals = [];
       for (var i = 0; i < 6; i++) {
@@ -7276,14 +7855,16 @@
       var wText = String(wInput.value || '').replace(/[,\s]/g, '');
       var w = 0;
       if (wText) {
-        if (!/^\d+$/.test(wText)) return { error: '1등 당첨자 수는 숫자로 넣어 주세요.' };
+        if (!/^\d{1,7}$/.test(wText)) return { error: '1등 당첨자 수는 7자리 이하 숫자로 넣어 주세요.' };
         w = parseInt(wText, 10);
+        if (!isFinite(w) || w > 5000000) return { error: '1등 당첨자 수가 너무 커요. 500만 명 이하로 넣어 주세요.' };
       }
       var pText = String(pInput.value || '').replace(/[,\s]/g, '');
       var p = 0;
       if (pText) {
-        if (!/^\d+$/.test(pText)) return { error: '1인당 당첨금은 숫자(원)로 넣어 주세요.' };
+        if (!/^\d{1,13}$/.test(pText)) return { error: '1인당 당첨금은 13자리 이하 숫자(원)로 넣어 주세요.' };
         p = parseInt(pText, 10);
+        if (!isFinite(p) || p > 9999999999999) return { error: '1인당 당첨금이 너무 커요. 10조 원 이하로 넣어 주세요.' };
       }
       vals.sort(function (a, c) { return a - c; });
       return { round: { r: r, d: d, w: w, p: p, n: vals, b: b } };
@@ -7294,14 +7875,18 @@
       if (res.error) { showError(res.error); return; }
       var rec = res.round;
       var existed = manualRounds.some(function (m) { return m.r === rec.r; });
-      manualRounds = manualRounds.filter(function (m) { return m.r !== rec.r; });
+      // 수정 중 회차 번호를 바꿨으면 원래 회차는 지우고 새 회차로 바꿔 끼운다.
+      var renamedFrom = (editingRound !== null && editingRound !== rec.r) ? editingRound : null;
+      manualRounds = manualRounds.filter(function (m) { return m.r !== rec.r && m.r !== renamedFrom; });
       manualRounds.push(rec);
       manualRounds.sort(function (a, b) { return a.r - b.r; });
+      editingRound = null;
       persistManualRounds();
       var prevRound = D.latestRound;
       composeData();
       refreshAfterDataChange(prevRound);
-      showToast('제' + rec.r + '회 수동 회차를 ' + (existed ? '수정했어요' : '추가했어요'));
+      syncSaveLabel();
+      showToast('제' + rec.r + '회 수동 회차를 ' + ((existed || renamedFrom !== null) ? '수정했어요' : '추가했어요'));
     }
 
     toggle.addEventListener('click', function () {
@@ -7410,8 +7995,8 @@
       for (var i = 0; i < slice.length; i++) html.push(winRowHtml(slice[i]));
       list.innerHTML = html.join('');
       if (!arr.length) {
-        var minRound = roundsData[roundsData.length - 1].r;
-        list.innerHTML = '<li class="win-empty">해당 회차가 없어요.<br>1~' + minRound + ' 사이의 회차 번호를 넣어 보세요.</li>';
+        // roundsData 는 최신 우선 정렬 — 범위는 1~최신 회차(D.latestRound)로 안내한다
+        list.innerHTML = '<li class="win-empty">해당 회차가 없어요.<br>1~' + D.latestRound + ' 사이의 회차 번호를 넣어 보세요.</li>';
         meta.textContent = query.trim() ? '검색 결과 없음' : '';
       } else if (query.trim()) {
         meta.textContent = "'" + query.trim() + "' 검색 결과 " + arr.length.toLocaleString('ko-KR') + '회차 · 최신순';
@@ -7592,6 +8177,8 @@
   bindWinHistory();
   boughtWeeks = loadBoughtWeeks();
   bindBought();
+  loadResultAlertSetting();
+  bindResultAlert();
   bindShops();
   reminders = loadReminders();
   resetReminderForm();
@@ -7600,9 +8187,12 @@
   renderCalcResult();
   renderReminders();
   renderBoughtUI();
+  renderResultAlertUI();
   refreshRemindPermStatus();
   syncWidgetToNative();
   syncRemindersToNative();
+  syncResultAlertToNative();
+  runNativeResultCheck();   // 앱을 열 때: 토요일에 놓친 그 회차 결과가 있으면 지금 알려 준다
   fetchLatestOfficialData();   // GitHub Pages www/data.js 자동 업데이트 (실패·오프라인은 조용히 유지)
 
   document.getElementById('filterSpread').addEventListener('click', function () { toggleFilter('spread'); });

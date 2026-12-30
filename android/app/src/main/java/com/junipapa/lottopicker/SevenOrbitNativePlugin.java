@@ -26,6 +26,8 @@ import com.getcapacitor.annotation.PermissionCallback;
  *  - syncReminders(reminders)         : 리마인더 목록(JSON 문자열) 저장 + AlarmManager 재예약
  *  - getStatus()                      : 알림 권한 / 정확한 알람 가능 여부
  *  - requestNotificationPermission()  : Android 13+ 알림 권한 요청
+ *  - syncResultAlert(config)          : 토요일 당첨 결과 알림 설정·대상 번호·문구 저장 + 토요일 알람 재예약 (v1.0.9)
+ *  - runResultCheck()                 : 지금 바로 데이터를 받아 새 회차 결과 알림을 확인 (앱을 열 때 — 토요일에 놓친 결과 보충)
  */
 @CapacitorPlugin(
         name = "SevenOrbitNative",
@@ -65,6 +67,62 @@ public class SevenOrbitNativePlugin extends Plugin {
         ret.put("ok", true);
         ret.put("exactAlarm", ReminderScheduler.canScheduleExact(ctx));
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void syncResultAlert(PluginCall call) {
+        String config = call.getString("config", "{}");
+        if (config == null || config.trim().isEmpty()) config = "{}";
+        int currentLatestRound = 0;
+        try {
+            currentLatestRound = new org.json.JSONObject(config).optInt("currentLatestRound", 0);
+        } catch (Exception e) {
+            currentLatestRound = 0;
+        }
+        Context ctx = getContext();
+        ResultAlertScheduler.saveConfig(ctx, config, currentLatestRound);
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        ret.put("enabled", ResultAlertScheduler.isEnabled(ctx));
+        ret.put("lastNotifiedRound", ResultAlertScheduler.getLastNotifiedRound(ctx));
+        call.resolve(ret);
+    }
+
+    /**
+     * 지금 바로 최신 당첨번호를 받아 결과 알림을 확인한다. 네트워크 요청이라 백그라운드 스레드에서 돌리고,
+     * 결과는 UI 스레드에서 돌려준다. 앱을 열 때(토요일에 알림을 놓쳤을 때 보충) 웹이 부른다.
+     */
+    @PluginMethod
+    public void runResultCheck(PluginCall call) {
+        final Context ctx = getContext();
+        final PluginCall theCall = call;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String status;
+                int round;
+                try {
+                    status = ResultAlertEngine.runCheck(ctx, false);
+                    round = ResultAlertScheduler.getLastNotifiedRound(ctx);
+                } catch (Throwable t) {
+                    status = ResultAlertEngine.ST_ERROR;
+                    round = ResultAlertScheduler.getLastNotifiedRound(ctx);
+                }
+                final JSObject ret = new JSObject();
+                ret.put("status", status);
+                ret.put("lastNotifiedRound", round);
+                if (getActivity() != null) {
+                    getActivity().runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            theCall.resolve(ret);
+                        }
+                    });
+                } else {
+                    theCall.resolve(ret);
+                }
+            }
+        }).start();
     }
 
     @PluginMethod
