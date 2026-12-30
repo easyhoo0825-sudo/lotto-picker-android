@@ -4,4 +4,6 @@
     <string name="title_activity_main">Seven Orbit</string>
     <string name="package_name">com.junipapa.lottopicker</string>
     <string name="custom_url_scheme">com.junipapa.lottopicker</string>
+    <string name="widget_label">내 번호 위젯</string>
+    <string name="widget_desc">저장한 로또 번호 6개를 홈 화면에 보여 줍니다</string>
 </resources>

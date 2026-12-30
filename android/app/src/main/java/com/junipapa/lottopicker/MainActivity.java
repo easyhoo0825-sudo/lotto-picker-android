@@ -79,6 +79,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Java 로 직접 만든 Capacitor 플러그인(위젯·리마인더 다리)을 등록한다.
+        // BridgeActivity.load() 가 super.onCreate 에서 불리므로 그 전에 등록해야 한다.
+        registerPlugin(SevenOrbitNativePlugin.class);
         super.onCreate(savedInstanceState);
 
         // 뒤로가기(버튼/제스처)를 OnBackPressedDispatcher 로 받아, 모달이 열려 있으면 모달만 닫는다.
