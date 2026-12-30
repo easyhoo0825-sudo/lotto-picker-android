@@ -70,8 +70,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 4" in gradle and 'versionName "1.0.3"' in gradle,
-          "build.gradle: versionCode 4 / versionName 1.0.3", "build.gradle: 버전 1.0.3 아님")
+    check("versionCode 5" in gradle and 'versionName "1.0.4"' in gradle,
+          "build.gradle: versionCode 5 / versionName 1.0.4", "build.gradle: 버전 1.0.4 아님")
 
     # ---- 1.0.3: 자동 업데이트(data.json) · 수동 회차 추가 -----------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json" in html,
@@ -98,6 +98,28 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             errors.append(f"data.json 파싱 실패 — {exc}")
 
+    # ---- 1.0.4: 내 번호 저장함 · 당첨 대조 · 실수령액 계산기 · QR 당첨 확인 ---
+    check("lotto_saved_sets" in html and "addSavedSet" in html and "renderSavedList" in html,
+          "www/index.html: 내 번호 저장함(lotto_saved_sets)", "www/index.html: 내 번호 저장함 누락")
+    check("function judgeNumbers" in html and "최신 회차 기준 자동 대조" in html and "savedRoundInput" in html,
+          "www/index.html: 자동 채점(judgeNumbers)·대조 회차 선택", "www/index.html: 당첨 대조 로직 누락")
+    check("function calcNetPrize" in html and "PRIZE_TAX_FREE = 2000000" in html
+          and "참고용, 실제 세액은 세법·감면에 따라 달라질 수 있음" in html,
+          "www/index.html: 실수령액 계산기(200만원 비과세 기준)", "www/index.html: 실수령액 계산기 누락")
+    check("function parseLottoQrPayload" in html and 'capture="environment"' in html
+          and 'id="qrCameraInput"' in html and "decodeQrFromImage" in html,
+          "www/index.html: QR 당첨 확인(사진 입력 + 페이로드 파싱)", "www/index.html: QR 당첨 확인 누락")
+    check('src="qr-decoder.js"' in html and (ROOT / "www" / "qr-decoder.js").is_file(),
+          "www/index.html: 벤더링한 qr-decoder.js 로드", "www/index.html: qr-decoder.js 로드 누락")
+    qr_decoder_path = ROOT / "www" / "qr-decoder.js"
+    if qr_decoder_path.is_file():
+        qr_decoder = qr_decoder_path.read_text(encoding="utf-8")
+        check("jsQR 1.4.0" in qr_decoder and "Apache License" in qr_decoder and "jsQR" in qr_decoder,
+              "www/qr-decoder.js: jsQR 1.4.0 + Apache-2.0 라이선스 고지", "www/qr-decoder.js: 라이선스 고지 누락")
+    manifest_xml = (ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+    check("android.permission.CAMERA" not in manifest_xml,
+          "AndroidManifest.xml: 카메라 권한 미선언(사진 선택만 사용)", "AndroidManifest.xml: CAMERA 권한이 추가됨")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -119,7 +141,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.3", "package.json: version 1.0.3", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.4", "package.json: version 1.0.4", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")

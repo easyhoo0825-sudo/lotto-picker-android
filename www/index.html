@@ -1646,6 +1646,87 @@
     color: var(--quiet);
     line-height: 1.5;
   }
+
+  /* QR 당첨 확인 */
+  .qr-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .qr-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .qr-actions .btn { width: 100%; }
+  .qr-status {
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .qr-result {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .qr-result-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .qr-result-head strong {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .qr-games {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .qr-game {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--card);
+  }
+  .qr-game .set-save { align-self: flex-start; }
+  .qr-raw {
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+    word-break: break-all;
+  }
+  .qr-manual {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgb(128 132 140 / .18);
+  }
+  .qr-manual h3 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+  .qr-manual-desc {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .qr-note {
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
   .saved-list {
     display: flex;
     flex-direction: column;
@@ -1896,6 +1977,30 @@
       <div class="calc-result" id="calcResult" role="status" aria-live="polite"></div>
       <p class="calc-note">세금 기준: 200만원 이하 과세 없음 · 200만원 초과 ~ 3억원 이하 22% · 3억원 초과분 33% (소득세 + 지방소득세). (참고용, 실제 세액은 세법·감면에 따라 달라질 수 있음)</p>
     </section>
+
+    <section class="card qr-card" aria-labelledby="qrTitle">
+      <div class="card-head">
+        <h2 id="qrTitle">QR 당첨 확인</h2>
+        <p class="sub">로또 용지의 QR을 사진으로 찍으면 회차와 번호를 읽어 당첨 여부를 대조해요.</p>
+      </div>
+      <div class="qr-actions">
+        <label class="btn key qr-pick" for="qrCameraInput">사진 찍어 QR 읽기</label>
+        <input class="sr-only" id="qrCameraInput" type="file" accept="image/*" capture="environment">
+        <label class="btn soft qr-pick" for="qrAlbumInput">앨범에서 사진 고르기</label>
+        <input class="sr-only" id="qrAlbumInput" type="file" accept="image/*">
+      </div>
+      <p class="qr-status" id="qrStatus" role="status">사진을 찍거나 골라 주세요.</p>
+      <div class="qr-result" id="qrResult" hidden></div>
+      <div class="qr-manual" role="group" aria-labelledby="qrManualTitle">
+        <h3 id="qrManualTitle">번호 직접 입력으로 대조</h3>
+        <p class="qr-manual-desc">QR이 잘 읽히지 않으면 용지에 인쇄된 번호 6개를 직접 넣어 대조해 보세요.</p>
+        <div class="manual-nums" id="qrNumRow"></div>
+        <p class="manual-error" id="qrManualError" role="alert" hidden></p>
+        <button class="btn key" id="qrManualBtn" type="button">번호로 대조하기</button>
+        <div class="qr-result" id="qrManualResult" hidden></div>
+      </div>
+      <p class="qr-note">사진은 기기 안에서만 처리되고 어디에도 보내지 않아요. 카메라 권한 없이 사진만 찍어 읽는 방식이에요. 이 앱은 동행복권 공식 앱이 아니므로 최종 확인은 동행복권 앱·웹에서 해 주세요.</p>
+    </section>
   </section>
 
   <p class="note" id="note"></p>
@@ -1952,6 +2057,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="qr-decoder.js"></script>
 <script>
 (function () {
   'use strict';
@@ -3805,12 +3911,14 @@
       return;
     }
     checkRoundNo = r;
+    qrManualRound = null;
     input.value = String(r);
     renderSavedList();
     showToast('제' + r + '회 기준으로 대조했어요');
   }
   function resetCheckRound() {
     checkRoundNo = null;
+    qrManualRound = null;
     var input = document.getElementById('savedRoundInput');
     if (input) input.value = '';
     renderSavedList();
@@ -3932,6 +4040,282 @@
     }
     var btn = document.getElementById('calcLatestBtn');
     if (btn) btn.addEventListener('click', fillLatestFirstPrize);
+  }
+
+  /* ---------- QR 당첨 확인 ----------
+   * Android WebView에 카메라 권한을 새로 선언하지 않기 위해 <input type="file" accept="image/*" capture>
+   * 로 사진을 받고, canvas에 그린 뒤 순수 JS QR 디코더(qr-decoder.js = jsQR 1.4.0)로 내용을 읽는다.
+   * 동행복권 로또 용지 QR에는 아래 형식의 URL이 들어 있다(공개된 분석 사례 기준).
+   *   ...qr.do?method=winQr&v=<회차 4자리><영문자><번호 12자리>...<시리얼 숫자>
+   * 번호 12자리 = 두 자리씩 6개(01~45), 게임은 최대 5개. 구분 문자는 m/q 등으로 달라진다. */
+  var QR_MAX_GAMES = 5;
+  var qrParsed = null;       // 마지막으로 읽은 용지 QR { round, games }
+  var qrManualRound = null;  // 직접 입력 대조에 쓸 회차 (용지 QR을 읽었을 때 그 회차)
+
+  function decodeQrGame(s12) {
+    if (!/^\d{12}$/.test(s12)) return null;
+    var nums = [];
+    for (var i = 0; i < 12; i += 2) {
+      var n = parseInt(s12.slice(i, i + 2), 10);
+      if (!(n >= 1 && n <= 45)) return null;
+      if (nums.indexOf(n) !== -1) return null;
+      nums.push(n);
+    }
+    nums.sort(function (a, b) { return a - b; });
+    return nums;
+  }
+  function parseLottoQrPayload(text) {
+    if (typeof text !== 'string') return null;
+    var s = text.trim();
+    if (!s) return null;
+    var m = /[?&]v=(\d{4})(.*)$/.exec(s);
+    if (!m) m = /^v=(\d{4})(.*)$/i.exec(s);
+    if (!m) return null;
+    var round = parseInt(m[1], 10);
+    if (!(round >= 1)) return null;
+    var rest = m[2] || '';
+    var games = [];
+    var re = /[A-Za-z](\d{12})/g;
+    var gm;
+    while ((gm = re.exec(rest)) !== null && games.length < QR_MAX_GAMES) {
+      var nums = decodeQrGame(gm[1]);
+      if (nums) games.push(nums);
+    }
+    if (!games.length) {
+      /* 구분 문자가 없는 변형: 회차 뒤에 12자리씩 이어 붙은 경우 */
+      var digits = rest.replace(/[^0-9]/g, '');
+      for (var di = 0; di + 12 <= digits.length && games.length < QR_MAX_GAMES; di += 12) {
+        var nums2 = decodeQrGame(digits.slice(di, di + 12));
+        if (!nums2) break;
+        games.push(nums2);
+      }
+    }
+    if (!games.length) return null;
+    return { round: round, games: games, raw: s };
+  }
+
+  /* 사진 영역 하나를 canvas에 그려 jsQR로 읽는다. (긴 변이 maxSide를 넘으면 축소) */
+  function tryDecodeRegion(img, sx, sy, sw, sh, maxSide) {
+    if (sw < 8 || sh < 8) return null;
+    var scale = Math.min(1, maxSide / Math.max(sw, sh));
+    var cw = Math.max(1, Math.round(sw * scale));
+    var ch = Math.max(1, Math.round(sh * scale));
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+      var data = ctx.getImageData(0, 0, cw, ch);
+      return window.jsQR(data.data, cw, ch, { inversionAttempts: 'attemptBoth' });
+    } catch (e) { return null; }
+  }
+
+  /* 사진 전체 → 다른 해상도 → 상·중·하 띠 → 사분면 순서로 QR을 찾는다. */
+  function decodeQrFromImage(img) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    if (!w || !h) return null;
+    var attempts = [
+      [0, 0, w, h, 1600],
+      [0, 0, w, h, 900],
+      [0, 0, w, Math.ceil(h * 0.55), 1500],
+      [0, Math.floor(h * 0.22), w, Math.ceil(h * 0.56), 1500],
+      [0, Math.floor(h * 0.45), w, Math.ceil(h * 0.55), 1500],
+      [0, 0, Math.ceil(w * 0.6), Math.ceil(h * 0.6), 1500],
+      [Math.floor(w * 0.4), 0, Math.ceil(w * 0.6), Math.ceil(h * 0.6), 1500],
+      [0, Math.floor(h * 0.4), Math.ceil(w * 0.6), Math.ceil(h * 0.6), 1500],
+      [Math.floor(w * 0.4), Math.floor(h * 0.4), Math.ceil(w * 0.6), Math.ceil(h * 0.6), 1500]
+    ];
+    for (var i = 0; i < attempts.length; i++) {
+      var a = attempts[i];
+      var res = tryDecodeRegion(img, a[0], a[1], a[2], a[3], a[4]);
+      if (res && res.data) return res;
+    }
+    return null;
+  }
+
+  function setQrStatus(msg) {
+    var st = document.getElementById('qrStatus');
+    if (st) st.textContent = msg;
+  }
+
+  function handleQrFile(file) {
+    if (!file) return;
+    if (typeof window.jsQR !== 'function') {
+      setQrStatus('QR 인식 모듈을 불러오지 못했어요. 아래 번호 직접 입력을 이용해 주세요.');
+      return;
+    }
+    setQrStatus('사진에서 QR을 찾는 중이에요…');
+    var reader = new FileReader();
+    reader.onerror = function () { setQrStatus('사진을 읽지 못했어요. 다시 시도해 주세요.'); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { setQrStatus('사진을 열지 못했어요. 다른 사진으로 시도해 주세요.'); };
+      img.onload = function () {
+        setTimeout(function () {
+          var res = null;
+          try { res = decodeQrFromImage(img); } catch (e) { res = null; }
+          if (!res || !res.data) {
+            setQrStatus('QR을 찾지 못했어요. QR 부분이 또렷하게 나오게 다시 찍거나, 아래 번호 직접 입력으로 대조해 주세요.');
+            return;
+          }
+          handleQrPayload(res.data);
+        }, 40);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderQrResult(box, parsed) {
+    box.textContent = '';
+    box.hidden = false;
+    var rec = roundMap[parsed.round] || null;
+
+    var head = el('div', 'qr-result-head');
+    head.appendChild(el('strong', null, '제' + parsed.round + '회'));
+    if (rec && rec.d) head.appendChild(el('span', 'saved-date', rec.d));
+    head.appendChild(el('span', 'saved-date', parsed.games.length + '게임'));
+    box.appendChild(head);
+
+    if (rec) {
+      var wb = el('div', 'saved-balls');
+      wb.setAttribute('role', 'img');
+      wb.setAttribute('aria-label', '제' + rec.r + '회 당첨번호 ' + rec.n.join(', ') + ', 보너스 ' + rec.b);
+      rec.n.forEach(function (n) { wb.appendChild(ballEl(n)); });
+      wb.appendChild(el('span', 'plus', '+'));
+      wb.appendChild(ballEl(rec.b));
+      box.appendChild(wb);
+    }
+
+    var ul = el('ul', 'qr-games');
+    parsed.games.forEach(function (nums, i) {
+      var li = el('li', 'qr-game');
+      var balls = el('div', 'saved-balls');
+      balls.setAttribute('role', 'img');
+      balls.setAttribute('aria-label', '게임 ' + (i + 1) + ': ' + nums.join(', '));
+      nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
+      li.appendChild(balls);
+
+      if (rec) {
+        var jug = judgeNumbers(nums, rec);
+        if (jug) li.appendChild(gradeRowEl(jug, rec));
+      } else if (parsed.round > D.latestRound) {
+        li.appendChild(el('div', 'saved-result-text', '아직 추첨 전 회차예요. 추첨 후 다시 확인해 보세요.'));
+      } else {
+        li.appendChild(el('div', 'saved-result-text', '제' + parsed.round + '회 당첨번호 데이터가 아직 없어요.'));
+      }
+
+      var saveBtn = el('button', 'btn soft set-save', '저장함에 저장');
+      saveBtn.type = 'button';
+      saveBtn.setAttribute('aria-label', 'QR ' + (i + 1) + '번째 게임을 저장함에 저장');
+      saveBtn.addEventListener('click', function () {
+        openSaveDialog(nums, 'QR 제' + parsed.round + '회 ' + (i + 1) + '번째 게임');
+      });
+      li.appendChild(saveBtn);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (rec) box.appendChild(el('p', 'm-foot', '1등 당첨금은 세전 금액이고, 2·3등 당첨금은 회차마다 달라요.'));
+  }
+
+  function handleQrPayload(text) {
+    var box = document.getElementById('qrResult');
+    if (!box) return;
+    var parsed = parseLottoQrPayload(text);
+    if (!parsed) {
+      qrParsed = null;
+      box.textContent = '';
+      box.hidden = false;
+      box.appendChild(el('p', 'qr-raw', 'QR은 읽었지만 동행복권 로또 용지 QR 형식이 아니에요. 아래 번호 직접 입력으로 대조해 주세요.'));
+      box.appendChild(el('p', 'qr-raw', '읽은 내용: ' + String(text).slice(0, 80)));
+      setQrStatus('QR을 읽었어요 (로또 용지 QR이 아니에요)');
+      return;
+    }
+    qrParsed = parsed;
+    qrManualRound = parsed.round;
+    setQrStatus('QR을 읽었어요 · 제' + parsed.round + '회 · ' + parsed.games.length + '게임');
+    renderQrResult(box, parsed);
+  }
+
+  function getQrCompareRound() {
+    if (qrManualRound !== null && roundMap[qrManualRound]) return roundMap[qrManualRound];
+    return getCheckRound();
+  }
+  function renderQrManualResult(judge, rec) {
+    var out = document.getElementById('qrManualResult');
+    if (!out) return;
+    out.textContent = '';
+    out.hidden = false;
+    out.appendChild(el('p', 'qr-raw', '제' + rec.r + '회 기준 대조'));
+    out.appendChild(gradeRowEl(judge, rec));
+  }
+  function bindQr() {
+    var cam = document.getElementById('qrCameraInput');
+    var album = document.getElementById('qrAlbumInput');
+    function onPick(inp) {
+      return function () {
+        var f = inp.files && inp.files[0];
+        handleQrFile(f);
+        try { inp.value = ''; } catch (e) {}
+      };
+    }
+    if (cam) cam.addEventListener('change', onPick(cam));
+    if (album) album.addEventListener('change', onPick(album));
+
+    var row = document.getElementById('qrNumRow');
+    var btn = document.getElementById('qrManualBtn');
+    var errEl = document.getElementById('qrManualError');
+    if (!row || !btn) return;
+    var inputs = [];
+    for (var i = 0; i < 6; i++) {
+      (function (idx) {
+        var inp = el('input', 'manual-num');
+        inp.type = 'text';
+        inp.setAttribute('inputmode', 'numeric');
+        inp.setAttribute('maxlength', '2');
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('aria-label', '대조할 번호 ' + (idx + 1));
+        inp.addEventListener('input', function () {
+          var v = String(inp.value || '').replace(/[^0-9]/g, '');
+          if (v !== inp.value) inp.value = v;
+          if (v.length >= 2 || (v.length === 1 && Number(v) >= 5)) {
+            var next = inputs[idx + 1];
+            if (next) { try { next.focus(); } catch (e) {} }
+          }
+        });
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); submitQrManual(); }
+        });
+        inputs.push(inp);
+        row.appendChild(inp);
+      })(i);
+    }
+    function showErr(msg) { errEl.textContent = msg; errEl.hidden = false; }
+    function submitQrManual() {
+      errEl.textContent = '';
+      errEl.hidden = true;
+      var nums = [];
+      for (var k = 0; k < 6; k++) {
+        var t = String(inputs[k].value || '').trim();
+        if (!/^\d+$/.test(t)) { showErr((k + 1) + '번째 번호를 1~45 숫자로 넣어 주세요.'); return; }
+        var n = parseInt(t, 10);
+        if (n < 1 || n > 45) { showErr((k + 1) + '번째 번호 ' + n + '은 1~45 범위를 벗어났어요.'); return; }
+        if (nums.indexOf(n) !== -1) { showErr(n + '번이 두 번 들어갔어요. 서로 다른 번호 6개를 넣어 주세요.'); return; }
+        nums.push(n);
+      }
+      nums.sort(function (a, b) { return a - b; });
+      var rec = getQrCompareRound();
+      if (!rec) { showErr('대조할 회차 데이터가 없어요.'); return; }
+      var jug = judgeNumbers(nums, rec);
+      if (!jug) { showErr('번호를 확인해 주세요.'); return; }
+      renderQrManualResult(jug, rec);
+    }
+    btn.addEventListener('click', submitQrManual);
   }
 
   /* 추천 조합 카드의 '저장' 버튼 → 이름을 붙이는 모달 */
@@ -4763,6 +5147,7 @@
   bindSavedForm();
   bindRoundControls();
   bindCalc();
+  bindQr();
   renderSavedList();
   renderCalcResult();
   fetchLatestOfficialData();   // GitHub Pages data.json 자동 업데이트 (실패·오프라인은 조용히 유지)
