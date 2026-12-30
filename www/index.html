@@ -143,7 +143,7 @@
   /* 탭 */
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     background: var(--card);
@@ -151,9 +151,11 @@
   }
   .tab {
     min-height: 44px;
+    padding: 0 4px;
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
+    white-space: nowrap;
     color: var(--quiet);
     transition: transform 120ms ease-out;
   }
@@ -1483,6 +1485,129 @@
     color: rgb(255 255 255 / .45);
     opacity: 0;
   }
+
+  /* 내 번호 탭 공통 카드 머리 */
+  .card-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .card-head h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .card-head .sub {
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  /* 내 번호 저장함 */
+  .saved-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .saved-empty {
+    padding: 14px 4px;
+    font-size: 13px;
+    color: var(--quiet);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .saved-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .saved-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .saved-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .saved-del {
+    flex: none;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 600;
+    transition: transform 120ms ease-out;
+  }
+  .saved-del:active { transform: scale(.95); }
+  .saved-balls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .saved-balls .ball { --size: clamp(26px, 7vw, 32px); }
+  .saved-balls .plus {
+    flex: none;
+    margin: 0 1px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    line-height: 1;
+  }
+  .saved-preview { justify-content: center; padding: 4px 0; }
+  .saved-preview .ball { --size: 36px; }
+  .saved-date {
+    font-size: 11.5px;
+    color: var(--faint);
+    line-height: 1.4;
+  }
+  .saved-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+
+  /* 추천 조합 카드의 저장 버튼 */
+  .set-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 3px 12px 0;
+    min-width: 0;
+  }
+  .set-meta-row .set-meta {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .btn.soft.set-save {
+    flex: none;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
 </style>
 </head>
 <body>
@@ -1526,6 +1651,7 @@
   <div class="tabs" role="tablist" aria-label="보기 선택">
     <button class="tab is-active" id="tab-rec" type="button" role="tab" aria-selected="true" aria-controls="panel-rec" tabindex="0">추천 조합</button>
     <button class="tab" id="tab-stats" type="button" role="tab" aria-selected="false" aria-controls="panel-stats" tabindex="-1">1~45번 통계</button>
+    <button class="tab" id="tab-saved" type="button" role="tab" aria-selected="false" aria-controls="panel-saved" tabindex="-1">내 번호</button>
   </div>
 
   <section class="panel" id="panel-rec" role="tabpanel" aria-labelledby="tab-rec" tabindex="0">
@@ -1596,6 +1722,31 @@
       <p class="stats-caption" id="statsCaption"></p>
       <ol class="stat-list" id="statList"></ol>
     </div>
+  </section>
+
+  <section class="panel" id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" tabindex="0" hidden>
+    <section class="card saved-card" aria-labelledby="savedTitle">
+      <div class="card-head">
+        <h2 id="savedTitle">내 번호 저장함</h2>
+        <p class="sub">추천 조합이나 직접 고른 번호를 이름 붙여 저장해 둘 수 있어요.</p>
+      </div>
+      <ul class="saved-list" id="savedList"></ul>
+      <p class="saved-empty" id="savedEmpty">아직 저장한 번호가 없어요. 추천 조합의 ‘저장’ 버튼을 누르거나 아래에 직접 입력해 보세요.</p>
+      <div class="saved-form" role="group" aria-label="번호 직접 입력">
+        <label class="manual-field">
+          <span class="manual-label">이름 (선택)</span>
+          <input class="manual-input" id="savedNameInput" type="text" maxlength="24" autocomplete="off" placeholder="예: 12월 가족 번호">
+        </label>
+        <div class="manual-field">
+          <span class="manual-label">번호 6개</span>
+          <div class="manual-nums" id="savedNumRow"></div>
+        </div>
+        <p class="manual-error" id="savedError" role="alert" hidden></p>
+        <div class="manual-actions">
+          <button class="btn key" id="savedAddBtn" type="button">저장함에 추가</button>
+        </div>
+      </div>
+    </section>
   </section>
 
   <p class="note" id="note"></p>
@@ -2325,6 +2476,7 @@
     }
     renderStats();
     refreshWinnersModal();
+    renderSavedList();
   }
 
   /* ---------- 조합 필터 ----------
@@ -2864,7 +3016,17 @@
 
       row.addEventListener('click', function () { handleRowTap(row, hint, copyLine, set, idx); });
       li.appendChild(row);
-      li.appendChild(el('div', 'set-meta', setMetaText(set)));
+
+      var metaRow = el('div', 'set-meta-row');
+      metaRow.appendChild(el('div', 'set-meta', setMetaText(set)));
+      var saveBtn = el('button', 'btn soft set-save', '저장');
+      saveBtn.type = 'button';
+      saveBtn.setAttribute('aria-label', '조합 ' + (idx + 1) + ' 저장 (' + set.join(', ') + ')');
+      saveBtn.addEventListener('click', function () {
+        openSaveDialog(set, sectionLabel(kind, idx));
+      });
+      metaRow.appendChild(saveBtn);
+      li.appendChild(metaRow);
       li.appendChild(copyLine);
       list.appendChild(li);
     });
@@ -3246,8 +3408,9 @@
   }
 
   /* ---------- 탭 ---------- */
-  var TAB_IDS = { rec: 'tab-rec', stats: 'tab-stats' };
-  var PANEL_IDS = { rec: 'panel-rec', stats: 'panel-stats' };
+  var TAB_IDS = { rec: 'tab-rec', stats: 'tab-stats', saved: 'tab-saved' };
+  var PANEL_IDS = { rec: 'panel-rec', stats: 'panel-stats', saved: 'panel-saved' };
+  var TAB_ORDER = ['rec', 'stats', 'saved'];
 
   function setTab(name) {
     if (!TAB_IDS[name]) name = 'rec';
@@ -3308,6 +3471,250 @@
       '</li>';
   }
 
+  /* ---------- 내 번호 저장함 ----------
+   * 추천 조합이나 직접 입력한 번호를 이름과 함께 localStorage에 저장한다.
+   * 저장 키: lotto_saved_sets — [{ id, name, nums:[6개], created:'YYYY-MM-DD' }] */
+  var SAVED_KEY = 'lotto_saved_sets';
+  var SAVED_NAME_MAX = 24;
+  var savedSets = [];
+  var pendingSave = null;   // 저장 모달에서 저장할 번호 { nums, source }
+
+  function makeSavedId() {
+    return 'sv' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  }
+  function cleanSavedName(name, fallback) {
+    var s = (typeof name === 'string') ? name.replace(/\s+/g, ' ').trim() : '';
+    if (!s) s = fallback || '';
+    if (s.length > SAVED_NAME_MAX) s = s.slice(0, SAVED_NAME_MAX);
+    return s;
+  }
+  function loadSaved() {
+    var out = [];
+    try {
+      var raw = readStore(SAVED_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) {
+        arr.forEach(function (x) {
+          if (!x || typeof x !== 'object') return;
+          var nums = cleanMainNumbers(x.nums);
+          if (!nums) return;
+          out.push({
+            id: (typeof x.id === 'string' && x.id) ? x.id : makeSavedId(),
+            name: cleanSavedName(x.name, '내 번호 ' + (out.length + 1)),
+            nums: nums,
+            created: (typeof x.created === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.created)) ? x.created : ''
+          });
+        });
+      }
+    } catch (e) { out = []; }
+    return out;
+  }
+  function persistSaved() {
+    try { writeStore(SAVED_KEY, JSON.stringify(savedSets)); } catch (e) {}
+  }
+  function findDuplicateSaved(nums) {
+    var key = nums.join(',');
+    for (var i = 0; i < savedSets.length; i++) {
+      if (savedSets[i].nums.join(',') === key) return savedSets[i];
+    }
+    return null;
+  }
+  function addSavedSet(nums, name) {
+    var clean = cleanMainNumbers(nums);
+    if (!clean) return { error: '1~45 사이 번호 6개를 중복 없이 넣어 주세요.' };
+    var dup = findDuplicateSaved(clean);
+    if (dup) return { error: '같은 번호가 이미 저장돼 있어요 (' + dup.name + ')' };
+    var item = {
+      id: makeSavedId(),
+      name: cleanSavedName(name, '내 번호 ' + (savedSets.length + 1)),
+      nums: clean,
+      created: isoFromDate(new Date())
+    };
+    savedSets.unshift(item);
+    persistSaved();
+    renderSavedList();
+    return { item: item };
+  }
+  function deleteSavedSet(id) {
+    var before = savedSets.length;
+    savedSets = savedSets.filter(function (x) { return x.id !== id; });
+    if (savedSets.length === before) return;
+    persistSaved();
+    renderSavedList();
+    showToast('저장한 번호를 삭제했어요');
+  }
+
+  function renderSavedList() {
+    var list = document.getElementById('savedList');
+    var empty = document.getElementById('savedEmpty');
+    if (!list) return;
+    list.textContent = '';
+    if (!savedSets.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    savedSets.forEach(function (item) {
+      var li = el('li', 'saved-item');
+      li.setAttribute('data-id', item.id);
+
+      var top = el('div', 'saved-top');
+      top.appendChild(el('span', 'saved-name', item.name));
+      var del = el('button', 'saved-del', '삭제');
+      del.type = 'button';
+      del.setAttribute('aria-label', item.name + ' 삭제');
+      del.addEventListener('click', function () { deleteSavedSet(item.id); });
+      top.appendChild(del);
+      li.appendChild(top);
+
+      var balls = el('div', 'saved-balls');
+      balls.setAttribute('role', 'img');
+      balls.setAttribute('aria-label', item.nums.join(', '));
+      item.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
+      li.appendChild(balls);
+
+      if (item.created) li.appendChild(el('div', 'saved-date', '저장일 ' + item.created));
+      list.appendChild(li);
+    });
+  }
+
+  /* 추천 조합 카드의 '저장' 버튼 → 이름을 붙이는 모달 */
+  function openSaveDialog(set, sourceLabel) {
+    pendingSave = { nums: set.slice(), source: sourceLabel || '' };
+    openModal('savenum', document.activeElement);
+  }
+  function buildSaveModal(body) {
+    var p = pendingSave || { nums: [], source: '' };
+    body.appendChild(el('p', 'm-intro',
+      '이름을 붙여 내 번호 저장함에 보관해요. 이름을 비워 두면 자동으로 붙여요.'));
+    var balls = el('div', 'saved-balls saved-preview');
+    balls.setAttribute('role', 'img');
+    balls.setAttribute('aria-label', p.nums.join(', '));
+    p.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
+    body.appendChild(balls);
+    if (p.source) body.appendChild(el('p', 'm-foot', p.source));
+
+    var field = el('label', 'manual-field');
+    field.appendChild(el('span', 'manual-label', '이름 (선택)'));
+    var input = el('input', 'manual-input');
+    input.id = 'saveNameInput';
+    input.type = 'text';
+    input.maxLength = SAVED_NAME_MAX;
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('placeholder', '예: 12월 가족 번호');
+    field.appendChild(input);
+    body.appendChild(field);
+
+    var errEl = el('p', 'manual-error');
+    errEl.id = 'saveNameError';
+    errEl.setAttribute('role', 'alert');
+    errEl.hidden = true;
+    body.appendChild(errEl);
+
+    var actions = el('div', 'manual-actions');
+    var ok = el('button', 'btn key', '저장');
+    ok.type = 'button';
+    ok.id = 'saveNameConfirm';
+    var cancel = el('button', 'btn soft', '취소');
+    cancel.type = 'button';
+    cancel.id = 'saveNameCancel';
+    actions.appendChild(ok);
+    actions.appendChild(cancel);
+    body.appendChild(actions);
+
+    function confirmSave() {
+      var res = addSavedSet(p.nums, input.value);
+      if (res.error) { errEl.textContent = res.error; errEl.hidden = false; return; }
+      closeModal();
+      showToast('저장함에 저장했어요: ' + res.item.name);
+    }
+    ok.addEventListener('click', confirmSave);
+    cancel.addEventListener('click', closeModal);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); confirmSave(); }
+    });
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+  }
+
+  /* 추천 조합 카드에서 저장할 때 보여 줄 이름표 */
+  function sectionLabel(kind, idx) {
+    var title = kind;
+    for (var i = 0; i < SECTIONS.length; i++) {
+      if (SECTIONS[i].kind === kind) { title = SECTIONS[i].title; break; }
+    }
+    return '추천 조합 · ' + title + ' ' + (idx + 1) + '번';
+  }
+
+  /* 저장함 탭 안의 '번호 직접 입력' 폼 */
+  function bindSavedForm() {
+    var row = document.getElementById('savedNumRow');
+    var addBtn = document.getElementById('savedAddBtn');
+    var nameInput = document.getElementById('savedNameInput');
+    var errEl = document.getElementById('savedError');
+    if (!row || !addBtn) return;
+    var inputs = [];
+    for (var i = 0; i < 6; i++) {
+      (function (idx) {
+        var inp = el('input', 'manual-num');
+        inp.type = 'text';
+        inp.setAttribute('inputmode', 'numeric');
+        inp.setAttribute('maxlength', '2');
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('aria-label', '저장할 번호 ' + (idx + 1));
+        inp.addEventListener('input', function () {
+          var v = String(inp.value || '').replace(/[^0-9]/g, '');
+          if (v !== inp.value) inp.value = v;
+          if (v.length >= 2 || (v.length === 1 && Number(v) >= 5)) {
+            var next = inputs[idx + 1];
+            if (next) { try { next.focus(); } catch (e) {} }
+          }
+        });
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); submitSavedForm(); }
+        });
+        inputs.push(inp);
+        row.appendChild(inp);
+      })(i);
+    }
+    function showErr(msg) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+    function submitSavedForm() {
+      errEl.textContent = '';
+      errEl.hidden = true;
+      var nums = [];
+      for (var k = 0; k < 6; k++) {
+        var t = String(inputs[k].value || '').trim();
+        if (!/^\d+$/.test(t)) {
+          showErr((k + 1) + '번째 번호를 1~45 숫자로 넣어 주세요.');
+          try { inputs[k].focus(); } catch (e) {}
+          return;
+        }
+        var n = parseInt(t, 10);
+        if (n < 1 || n > 45) {
+          showErr((k + 1) + '번째 번호 ' + n + '은 1~45 범위를 벗어났어요.');
+          try { inputs[k].focus(); } catch (e) {}
+          return;
+        }
+        if (nums.indexOf(n) !== -1) {
+          showErr(n + '번이 두 번 들어갔어요. 서로 다른 번호 6개를 넣어 주세요.');
+          try { inputs[k].focus(); } catch (e) {}
+          return;
+        }
+        nums.push(n);
+      }
+      nums.sort(function (a, b) { return a - b; });
+      var res = addSavedSet(nums, nameInput ? nameInput.value : '');
+      if (res.error) { showErr(res.error); return; }
+      for (var j = 0; j < 6; j++) inputs[j].value = '';
+      if (nameInput) nameInput.value = '';
+      showToast('저장함에 추가했어요: ' + res.item.name);
+      try { inputs[0].focus(); } catch (e) {}
+    }
+    addBtn.addEventListener('click', submitSavedForm);
+  }
+
   /* ---------- 모달 팝업 ---------- */
   var modalLayer = document.getElementById('modalLayer');
   var modalScrim = document.getElementById('modalScrim');
@@ -3321,7 +3728,8 @@
     guide: { title: '생성 기준', build: buildGuideModal },
     winners: { title: '역대 당첨자', build: buildWinnersModal },
     about: { title: '개발 의도', build: buildAboutModal },
-    homeadd: { title: '홈 화면에 추가', build: buildHomeAddModal }
+    homeadd: { title: '홈 화면에 추가', build: buildHomeAddModal },
+    savenum: { title: '번호 저장', build: buildSaveModal }
   };
 
   /* 모달이 열려 있는 동안 히스토리 엔트리를 하나 쌓아 두어, 뒤로가기(버튼/제스처)로
@@ -3995,6 +4403,9 @@
   renderFixedUI();
   renderFixedNotice();
   renderStats();
+  savedSets = loadSaved();
+  bindSavedForm();
+  renderSavedList();
   fetchLatestOfficialData();   // GitHub Pages data.json 자동 업데이트 (실패·오프라인은 조용히 유지)
 
   document.getElementById('filterSpread').addEventListener('click', function () { toggleFilter('spread'); });
@@ -4055,22 +4466,30 @@
 
   var tabRec = document.getElementById('tab-rec');
   var tabStats = document.getElementById('tab-stats');
+  var tabSaved = document.getElementById('tab-saved');
   tabRec.addEventListener('click', function () { setTab('rec'); });
   tabStats.addEventListener('click', function () { setTab('stats'); });
+  tabSaved.addEventListener('click', function () { setTab('saved'); });
 
   function onTabKey(e) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    var current = tabRec.getAttribute('aria-selected') === 'true' ? 'rec' : 'stats';
-    var next = current === 'rec' ? 'stats' : 'rec';
+    var currentIdx = 0;
+    for (var t = 0; t < TAB_ORDER.length; t++) {
+      var tabEl = document.getElementById(TAB_IDS[TAB_ORDER[t]]);
+      if (tabEl && tabEl.getAttribute('aria-selected') === 'true') { currentIdx = t; break; }
+    }
+    var step = e.key === 'ArrowRight' ? 1 : TAB_ORDER.length - 1;
+    var next = TAB_ORDER[(currentIdx + step) % TAB_ORDER.length];
     setTab(next);
     document.getElementById(TAB_IDS[next]).focus();
   }
   tabRec.addEventListener('keydown', onTabKey);
   tabStats.addEventListener('keydown', onTabKey);
+  tabSaved.addEventListener('keydown', onTabKey);
 
   var savedTab = null;
   try { savedTab = sessionStorage.getItem('lotto_tab'); } catch (e) {}
-  setTab(savedTab === 'stats' ? 'stats' : 'rec');
+  setTab(hasOwn(TAB_IDS, savedTab) ? savedTab : 'rec');
 })();
 </script>
 </body>
