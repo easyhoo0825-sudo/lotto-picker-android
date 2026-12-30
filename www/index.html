@@ -1580,6 +1580,72 @@
     color: var(--text);
     line-height: 1.45;
   }
+
+  /* 실수령액 계산기 */
+  .calc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .calc-input {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .calc-result {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .calc-result:empty { display: none; }
+  .calc-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .calc-main-label {
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .calc-main-value {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .calc-rows {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .calc-rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .calc-rows dt {
+    flex: none;
+    color: var(--quiet);
+  }
+  .calc-rows dd {
+    margin: 0;
+    min-width: 0;
+    text-align: right;
+    font-weight: 600;
+    word-break: break-all;
+  }
+  .calc-note {
+    font-size: 11.5px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
   .saved-list {
     display: flex;
     flex-direction: column;
@@ -1815,6 +1881,20 @@
           <button class="btn key" id="savedAddBtn" type="button">저장함에 추가</button>
         </div>
       </div>
+    </section>
+
+    <section class="card calc-card" aria-labelledby="calcTitle">
+      <div class="card-head">
+        <h2 id="calcTitle">실수령액 계산기</h2>
+        <p class="sub">당첨금에서 세금을 뺀 실수령액을 계산해요.</p>
+      </div>
+      <label class="manual-field">
+        <span class="manual-label">당첨금 총액 (원)</span>
+        <input class="manual-input calc-input" id="calcInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 20,000,000">
+      </label>
+      <button class="btn soft" id="calcLatestBtn" type="button">최신 회차 1등 당첨금 채우기</button>
+      <div class="calc-result" id="calcResult" role="status" aria-live="polite"></div>
+      <p class="calc-note">세금 기준: 200만원 이하 과세 없음 · 200만원 초과 ~ 3억원 이하 22% · 3억원 초과분 33% (소득세 + 지방소득세). (참고용, 실제 세액은 세법·감면에 따라 달라질 수 있음)</p>
     </section>
   </section>
 
@@ -3695,7 +3775,10 @@
     if (!jug) return '';
     if (jug.rank === 0) return jug.matched + '개 일치 · 낙첨';
     var txt = jug.matched + '개 일치' + (jug.bonusHit ? ' + 보너스' : '') + ' → ' + jug.rank + '등';
-    if (jug.rank === 1 && rec && rec.p > 0) txt += ' · 1인당 ' + formatWon(rec.p) + ' (세전)';
+    if (jug.rank === 1 && rec && rec.p > 0) {
+      txt += ' · 1인당 ' + formatWon(rec.p) + ' (세전)';
+      txt += ' · 세후 약 ' + formatWon(calcNetPrize(rec.p).net);
+    }
     else if (jug.rank === 4) txt += ' · 50,000원';
     else if (jug.rank === 5) txt += ' · 5,000원';
     return txt;
@@ -3747,6 +3830,108 @@
         if (e.key === 'Enter') { e.preventDefault(); applyCheckRound(); }
       });
     }
+  }
+
+  /* ---------- 당첨금 실수령액 계산기 (순수 로직) ----------
+   * 대한민국 소득세법(복권 당첨금 = 기타소득 분리과세) 기준.
+   *   - 200만원 이하: 과세 없음 (2023-01-01부터 복권 당첨금 과세최저한이 200만원)
+   *   - 200만원 초과 ~ 3억원 이하: 22% (소득세 20% + 지방소득세 2%)
+   *   - 3억원 초과: 3억원까지 22%, 초과분 33% (소득세 30% + 지방소득세 3%)
+   * 지방소득세는 소득세의 10%라 위 비율처럼 합산한다. 원 단위 절사. */
+  var PRIZE_TAX_FREE = 2000000;
+  var PRIZE_TAX_SPLIT = 300000000;
+
+  function calcNetPrize(amount) {
+    var v = Number(amount);
+    if (!isFinite(v) || v <= 0) return { amount: 0, tax: 0, net: 0, free: true };
+    v = Math.floor(v);
+    if (v <= PRIZE_TAX_FREE) return { amount: v, tax: 0, net: v, free: true };
+    var low = Math.min(v, PRIZE_TAX_SPLIT);
+    var high = Math.max(0, v - PRIZE_TAX_SPLIT);
+    var tax = Math.floor((low * 22 + high * 33) / 100);
+    return { amount: v, tax: tax, net: v - tax, free: false };
+  }
+
+  /* 금액을 '13억 8,073만 6,624원'처럼 한글로 읽기 쉼게 만든다. */
+  function formatWonFull(v) {
+    v = Math.floor(Number(v) || 0);
+    if (v <= 0) return '0원';
+    var eok = Math.floor(v / 100000000);
+    var man = Math.floor((v % 100000000) / 10000);
+    var won = v % 10000;
+    var parts = [];
+    if (eok > 0) parts.push(eok.toLocaleString('ko-KR') + '억');
+    if (man > 0) parts.push(man.toLocaleString('ko-KR') + '만');
+    if (won > 0) parts.push(won.toLocaleString('ko-KR') + '원');
+    else parts.push('원');
+    return parts.join(' ');
+  }
+
+  function formatAmountInput(raw) {
+    var digits = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    digits = digits.replace(/^0+(?=\d)/, '');
+    if (digits.length > 15) digits = digits.slice(0, 15);
+    return Number(digits).toLocaleString('ko-KR');
+  }
+  function calcInputAmount() {
+    var input = document.getElementById('calcInput');
+    if (!input) return 0;
+    var digits = String(input.value || '').replace(/[^0-9]/g, '');
+    if (!digits) return 0;
+    var n = parseInt(digits.slice(0, 15), 10);
+    return isFinite(n) ? n : 0;
+  }
+  function renderCalcResult() {
+    var box = document.getElementById('calcResult');
+    if (!box) return;
+    box.textContent = '';
+    var amount = calcInputAmount();
+    if (amount <= 0) return;
+    var res = calcNetPrize(amount);
+
+    var main = el('div', 'calc-main');
+    main.appendChild(el('span', 'calc-main-label', res.free ? '실수령액 (세금 없음)' : '실수령액'));
+    main.appendChild(el('strong', 'calc-main-value', formatWonFull(res.net)));
+    box.appendChild(main);
+
+    var rows = el('dl', 'calc-rows');
+    function addRow(k, v) {
+      var r = el('div', null);
+      r.appendChild(el('dt', null, k));
+      r.appendChild(el('dd', null, v));
+      rows.appendChild(r);
+    }
+    addRow('당첨금', amount.toLocaleString('ko-KR') + '원');
+    if (res.free) {
+      addRow('세금', '0원 (200만원 이하 과세 없음)');
+    } else {
+      addRow('세금(소득세+지방세)' + (amount > PRIZE_TAX_SPLIT ? ' 22%·33%' : ' 22%'),
+        res.tax.toLocaleString('ko-KR') + '원');
+    }
+    addRow('실수령액', res.net.toLocaleString('ko-KR') + '원');
+    box.appendChild(rows);
+  }
+  function fillLatestFirstPrize() {
+    var rec = roundsData[0];
+    if (!rec || !(rec.p > 0)) { showToast('최신 회차 1등 당첨금 정보가 없어요'); return; }
+    var input = document.getElementById('calcInput');
+    if (!input) return;
+    input.value = formatAmountInput(String(rec.p));
+    renderCalcResult();
+    showToast('제' + rec.r + '회 1등 당첨금 ' + formatWonFull(rec.p) + '을 채웠어요');
+  }
+  function bindCalc() {
+    var input = document.getElementById('calcInput');
+    if (input) {
+      input.addEventListener('input', function () {
+        var formatted = formatAmountInput(input.value);
+        if (formatted !== input.value) input.value = formatted;
+        renderCalcResult();
+      });
+    }
+    var btn = document.getElementById('calcLatestBtn');
+    if (btn) btn.addEventListener('click', fillLatestFirstPrize);
   }
 
   /* 추천 조합 카드의 '저장' 버튼 → 이름을 붙이는 모달 */
@@ -4577,7 +4762,9 @@
   savedSets = loadSaved();
   bindSavedForm();
   bindRoundControls();
+  bindCalc();
   renderSavedList();
+  renderCalcResult();
   fetchLatestOfficialData();   // GitHub Pages data.json 자동 업데이트 (실패·오프라인은 조용히 유지)
 
   document.getElementById('filterSpread').addEventListener('click', function () { toggleFilter('spread'); });
