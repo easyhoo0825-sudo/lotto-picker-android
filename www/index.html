@@ -1989,6 +1989,45 @@
     .remind-state.bought { color: #7BD88F; }
     .remind-state.missed { color: #FF8A8A; }
   }
+  .prev-draw-box { margin: 0 0 12px; }
+  .prev-draw-btn { width: 100%; min-height: 44px; }
+  .prev-draw-panel {
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-radius: var(--r-inner);
+    background: var(--card);
+  }
+  .prev-draw-title {
+    margin: 0 0 2px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .prev-draw-time {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .prev-draw-balls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 6px;
+  }
+  .prev-draw-plus {
+    margin: 0 2px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--quiet);
+  }
+  .prev-draw-note {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--quiet);
+  }
 
   /* 아몰랑! 그냥 랜덤으로 받을래 */
   .random-card {
@@ -2296,6 +2335,10 @@
         <svg class="glyph" aria-hidden="true"><use href="#glyph-repeat"></use></svg>
         전체 다시 뽑기
       </button>
+    </div>
+    <div class="prev-draw-box">
+      <button class="btn soft prev-draw-btn" id="prevDrawBtn" type="button" aria-expanded="false" aria-controls="prevDrawPanel">직전 번호 다시 보기</button>
+      <div class="prev-draw-panel" id="prevDrawPanel" role="region" aria-label="직전에 뽑은 번호" hidden></div>
     </div>
     <div class="card filter-card" role="group" aria-label="조합 필터">
       <button class="filter-row" id="filterSpread" type="button" role="switch" aria-checked="true" aria-describedby="filterSpreadDesc">
@@ -3749,6 +3792,7 @@
     });
 
     if (!current) writeStore(STORE.round, String(D.latestRound));
+    if (drewNew && setsState.hot && setsState.hot[0]) recordDraw(setsState.hot[0], '추천 조합');
     return drewNew;
   }
 
@@ -3972,6 +4016,7 @@
     setsState[kind] = drawSets(kind);
     saveSets(STORE[kind], setsState[kind]);
     ensureRoundStored();
+    recordDraw(setsState[kind][0], KIND_LABEL[kind] || '다시 뽑기');
     renderSets(kind, true);
     renderFixedNotice();
   }
@@ -3982,6 +4027,7 @@
       saveSets(STORE[kind], setsState[kind]);
     });
     ensureRoundStored();
+    recordDraw(setsState.hot[0], '전체 다시 뽑기');
     renderAllSets(true);
     renderFixedNotice();
     showToast('15조합을 새로 뽑았어요');
@@ -4065,6 +4111,7 @@
       saveSets(STORE[kind], setsState[kind]);
     });
     ensureRoundStored();
+    if (setsState.hot && setsState.hot[0]) recordDraw(setsState.hot[0], '조건 변경');
     renderAllSets(true);
     renderFixedNotice();
   }
@@ -4500,6 +4547,7 @@
   }
   function rollRandom() {
     randomSet = drawPureRandom();
+    recordDraw(randomSet, '아몰랑 랜덤');
     renderRandomResult();
   }
   function bindRandom() {
@@ -4512,6 +4560,92 @@
       if (!randomSet) return;
       openSaveDialog(randomSet, '아몰랑 랜덤');
     });
+  }
+
+  /* ---------- 직전 번호 다시 보기 ----------
+   * 새 번호를 뽑으면(아몰랑 랜덤·다시 뽑기·필터 변경·앱 재실행/새로고침으로 새로 뽑힐 때)
+   * 직전에 보여 준 번호 6개+보너스·뽑은 시각을 로컬 저장(lotto_last_draw_v1 → lotto_prev_draw_v1)에 남긴다.
+   * 버튼은 보기만 하므로 직전 번호를 덮지 않는다. */
+  var LAST_DRAW_KEY = 'lotto_last_draw_v1';
+  var PREV_DRAW_KEY = 'lotto_prev_draw_v1';
+  var prevDrawOpen = false;
+  var KIND_LABEL = { hot: '많이 나온 번호 위주', cold: '적게 나온 번호 위주', mix: '반반 조합' };
+
+  function pickBonusNumber(nums) {
+    var pool = [];
+    for (var n = 1; n <= 45; n++) if (nums.indexOf(n) === -1) pool.push(n);
+    return pool[randInt(pool.length)];
+  }
+  function parseDrawSnapshot(raw) {
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return null;
+      var nums = cleanMainNumbers(o.nums);
+      if (!nums) return null;
+      var bonus = parseInt(o.bonus, 10);
+      if (!(bonus >= 1 && bonus <= 45) || nums.indexOf(bonus) !== -1) bonus = pickBonusNumber(nums);
+      var at = (typeof o.at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(o.at)) ? o.at : '';
+      return { nums: nums, bonus: bonus, at: at, label: typeof o.label === 'string' ? o.label.slice(0, 30) : '' };
+    } catch (e) { return null; }
+  }
+  function loadDrawSnapshot(key) { return parseDrawSnapshot(readStore(key)); }
+  function formatDrawTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso.slice(0, 16).replace('T', ' ');
+    return isoFromDate(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function recordDraw(nums, label) {
+    var clean = cleanMainNumbers(nums);
+    if (!clean) return;
+    var cur = loadDrawSnapshot(LAST_DRAW_KEY);
+    if (cur && cur.nums.join(',') !== clean.join(',')) {
+      writeStore(PREV_DRAW_KEY, JSON.stringify(cur));
+    }
+    writeStore(LAST_DRAW_KEY, JSON.stringify({
+      nums: clean,
+      bonus: pickBonusNumber(clean),
+      at: new Date().toISOString(),
+      label: label || ''
+    }));
+    if (prevDrawOpen) renderPrevDraw();
+  }
+  function renderPrevDraw() {
+    var panel = document.getElementById('prevDrawPanel');
+    var btn = document.getElementById('prevDrawBtn');
+    if (!panel || !btn) return;
+    btn.setAttribute('aria-expanded', prevDrawOpen ? 'true' : 'false');
+    if (!prevDrawOpen) { panel.hidden = true; panel.textContent = ''; return; }
+    panel.hidden = false;
+    panel.textContent = '';
+    var prev = loadDrawSnapshot(PREV_DRAW_KEY);
+    if (!prev) {
+      panel.appendChild(el('p', 'prev-draw-note', '아직 직전 번호가 없어요. 번호를 다시 뽑거나(아몰랑 랜덤·다시 뽑기) 앱을 새로 열면 그 전 번호가 여기에 남아요.'));
+      return;
+    }
+    var title = el('p', 'prev-draw-title', '직전에 뽑았던 번호');
+    var metaBits = [];
+    if (prev.label) metaBits.push(prev.label);
+    if (prev.at) metaBits.push(formatDrawTime(prev.at));
+    if (metaBits.length) title.appendChild(el('span', 'prev-draw-time', '  ' + metaBits.join(' · ')));
+    panel.appendChild(title);
+    var balls = el('div', 'prev-draw-balls');
+    balls.setAttribute('role', 'img');
+    balls.setAttribute('aria-label', '직전 번호 ' + prev.nums.join(', ') + ', 보너스 ' + prev.bonus);
+    prev.nums.forEach(function (n) { balls.appendChild(ballEl(n)); });
+    balls.appendChild(el('span', 'prev-draw-plus', '+'));
+    balls.appendChild(ballEl(prev.bonus));
+    panel.appendChild(balls);
+    panel.appendChild(el('p', 'prev-draw-note', '보너스 번호는 참고로 함께 뽑아 둔 번호예요. 새 번호를 뽑아도 이 직전 번호는 그대로 남아 있어요.'));
+  }
+  function togglePrevDraw() {
+    prevDrawOpen = !prevDrawOpen;
+    renderPrevDraw();
+  }
+  function bindPrevDraw() {
+    var btn = document.getElementById('prevDrawBtn');
+    if (btn) btn.addEventListener('click', togglePrevDraw);
   }
 
   /* ---------- 번호 공유 (Web Share API → 안 되면 클립보드 복사) ---------- */
@@ -6876,6 +7010,7 @@
   bindQr();
   bindReminders();
   bindRandom();
+  bindPrevDraw();
   winHistory = loadWinHistory();
   bindWinHistory();
   boughtWeeks = loadBoughtWeeks();
