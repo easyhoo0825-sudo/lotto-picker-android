@@ -112,6 +112,9 @@ def load_rounds_from_bytes(raw: bytes) -> list[dict]:
             # 공식 API 의 1등 당첨자 명수(rnk1WnNope) 와 1인당 1등 당첨금(rnk1WnAmt, 원)
             "winners": to_int(rec.get("rnk1WnNope")),
             "prize": to_int(rec.get("rnk1WnAmt")),
+            # 2·3등 1인당 당첨금(원) — 토요일 당첨 결과 알림의 2·3등 당첨금·평균 계산에 쓴다.
+            "prize2": to_int(rec.get("rnk2WnAmt")),
+            "prize3": to_int(rec.get("rnk3WnAmt")),
         }
     if not rounds:
         raise RuntimeError("회차 데이터를 찾지 못했습니다")
@@ -178,12 +181,15 @@ def write_csv(stats: dict, csv_path: Path) -> None:
 def build_payload(stats: dict, rounds: list[dict]) -> dict:
     # rounds 는 최신 회차 우선, 컴팩트한 짧은 키로 저장한다.
     #   r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), n=당첨번호 6개, b=보너스
+    #   p2=1인당 2등 당첨금(원), p3=1인당 3등 당첨금(원) — 4등 50,000원·5등 5,000원은 고정
     rounds_out = [
         {
             "r": r["round"],
             "d": r["date"],
             "w": r.get("winners", 0),
             "p": r.get("prize", 0),
+            "p2": r.get("prize2", 0),
+            "p3": r.get("prize3", 0),
             "n": r["numbers"],
             "b": r["bonus"],
         }
@@ -204,7 +210,7 @@ def write_data_js(payload: dict, path: Path) -> None:
     js = (
         "// 자동 생성 파일: android-lotto-app/scripts/update_data.py\n"
         "// 매주 새 회차가 나오면 이 스크립트를 --fetch 로 실행해 갱신하세요.\n"
-        "// rounds(최신 회차 우선): r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), n=당첨번호, b=보너스\n"
+        "// rounds(최신 회차 우선): r=회차, d=추첨일, w=1등 당첨자 명수, p=1인당 1등 당첨금(원), p2=2등, p3=3등(원), n=당첨번호, b=보너스\n"
         f"window.LOTTO_DATA = {body};\n"
     )
     atomic_write(path, js.encode("utf-8"))
@@ -253,6 +259,7 @@ def main() -> int:
     print(f"[완료] 생성: {args.out} (1~45번 {len(stats['stats'])}개, 역대 당첨자 {len(rounds)}회차)")
     print(f"[완료] 생성: {args.out_json} (GitHub Pages 자동 업데이트용 JSON)")
     print(f"[완료] 최신 1등: {latest.get('winners', 0)}명 · 1인당 {latest.get('prize', 0):,}원")
+    print(f"[완료] 최신 2등: 1인당 {latest.get('prize2', 0):,}원 · 3등: 1인당 {latest.get('prize3', 0):,}원")
     print(f"[완료] 실행 시각: {now}")
     return 0
 
