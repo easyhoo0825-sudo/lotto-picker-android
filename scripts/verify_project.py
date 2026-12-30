@@ -44,7 +44,7 @@ def main() -> int:
     check("assets/hero-bg.jpg" in html, "www/index.html: 히어로 배경 로컬 참조", "www/index.html: 히어로 배경 참조 누락")
     check((ROOT / "www" / "assets" / "hero-bg.jpg").is_file(), "www/assets/hero-bg.jpg 존재", "www/assets/hero-bg.jpg 없음")
     ext_html = html.replace("http://www.w3.org", "").replace(
-        "https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json", "")
+        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js", "")
     check("http://" not in ext_html and "https://" not in ext_html,
           "www/index.html: 외부 URL 은 허용된 Pages data.json 하나뿐", "www/index.html: 허용 외 외부 URL 존재")
 
@@ -70,16 +70,17 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 5" in gradle and 'versionName "1.0.4"' in gradle,
-          "build.gradle: versionCode 5 / versionName 1.0.4", "build.gradle: 버전 1.0.4 아님")
+    check("versionCode 6" in gradle and 'versionName "1.0.5"' in gradle,
+          "build.gradle: versionCode 6 / versionName 1.0.5", "build.gradle: 버전 1.0.5 아님")
 
-    # ---- 1.0.3: 자동 업데이트(data.json) · 수동 회차 추가 -----------------
-    check("https://easyhoo0825-sudo.github.io/lotto-picker-android/data.json" in html,
-          "www/index.html: data.json 자동 업데이트 URL", "www/index.html: data.json URL 누락")
+    # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
+    check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
+          and "parseDataJsText" in html and "data.json" not in html,
+          "www/index.html: 온라인 자동 업데이트가 www/data.js 를 받아 JSON.parse", "www/index.html: 자동 업데이트 URL(www/data.js) 누락 또는 data.json 참조 남음")
     check("seven_orbit_lotto_data_cache_v1" in html and "seven_orbit_manual_rounds_v1" in html,
           "www/index.html: 자동 업데이트 캐시·수동 회차 저장 키", "www/index.html: 저장 키 누락")
     check("fetch(" in html and "AbortController" in html and "sanitizeOfficial" in html,
-          "www/index.html: 순수 JSON fetch + 스키마 검증 + 타임아웃", "www/index.html: 자동 업데이트 로직 누락")
+          "www/index.html: fetch + 스키마 검증 + 타임아웃", "www/index.html: 자동 업데이트 로직 누락")
     check("computeStatsFromRounds" in html and "manualSet" in html and "+ 회차 직접 추가" in html,
           "www/index.html: 수동 회차 병합·통계 재계산·입력 UI", "www/index.html: 수동 회차 기능 누락")
     check("eval(" not in html and "new Function" not in html,
@@ -120,6 +121,38 @@ def main() -> int:
     check("android.permission.CAMERA" not in manifest_xml,
           "AndroidManifest.xml: 카메라 권한 미선언(사진 선택만 사용)", "AndroidManifest.xml: CAMERA 권한이 추가됨")
 
+    # ---- 1.0.5: 홈 화면 위젯 · 로또 구매 리마인더 · 온라인 갱신 www/data.js ----
+    java_dir = ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "junipapa" / "lottopicker"
+    for jf in ("SevenOrbitNativePlugin.java", "SevenOrbitWidgetProvider.java", "ReminderScheduler.java",
+               "ReminderReceiver.java", "ReminderBootReceiver.java"):
+        check((java_dir / jf).is_file(), f"java: {jf} 존재", f"java: {jf} 누락")
+    native_plugin = (java_dir / "SevenOrbitNativePlugin.java").read_text(encoding="utf-8")
+    check('name = "SevenOrbitNative"' in native_plugin and "syncWidget" in native_plugin
+          and "syncReminders" in native_plugin and "requestNotificationPermission" in native_plugin,
+          "SevenOrbitNativePlugin.java: syncWidget/syncReminders/알림 권한 메서드", "SevenOrbitNativePlugin.java: 메서드 누락")
+    main_activity_src = (java_dir / "MainActivity.java").read_text(encoding="utf-8")
+    check("registerPlugin(SevenOrbitNativePlugin.class)" in main_activity_src,
+          "MainActivity.java: registerPlugin(SevenOrbitNativePlugin.class)", "MainActivity.java: 플러그인 등록 누락")
+    check("android.permission.POST_NOTIFICATIONS" in manifest_xml
+          and "android.permission.RECEIVE_BOOT_COMPLETED" in manifest_xml,
+          "AndroidManifest.xml: POST_NOTIFICATIONS + RECEIVE_BOOT_COMPLETED", "AndroidManifest.xml: 알림/부팅 권한 누락")
+    check(".SevenOrbitWidgetProvider" in manifest_xml and "android.appwidget.action.APPWIDGET_UPDATE" in manifest_xml,
+          "AndroidManifest.xml: 앱위젯 receiver", "AndroidManifest.xml: 앱위젯 receiver 누락")
+    check(".ReminderReceiver" in manifest_xml and ".ReminderBootReceiver" in manifest_xml
+          and "android.intent.action.BOOT_COMPLETED" in manifest_xml,
+          "AndroidManifest.xml: 리마인더 receiver + 부팅 receiver", "AndroidManifest.xml: 리마인더 receiver 누락")
+    for rel in ("layout/widget_seven_orbit.xml", "xml/seven_orbit_widget_info.xml",
+                "drawable/ball_yellow.xml", "drawable/ic_stat_lotto.xml"):
+        check((ROOT / "android" / "app" / "src" / "main" / "res" / rel).is_file(),
+              f"res: {rel} 존재", f"res: {rel} 누락")
+    check("SevenOrbitNative" in html and "lotto_widget_set_id" in html and "위젯에 표시" in html,
+          "www/index.html: 위젯 대표 번호 동기화(syncWidget)", "www/index.html: 위젯 동기화 누락")
+    check("lotto_reminders" in html and "이번 주 로또 사세요" in html and "17:20" in html
+          and "REMIND_SEED_KEY" in html,
+          "www/index.html: 리마인더 설정(lotto_reminders, 기본값 금 17:20)", "www/index.html: 리마인더 설정 누락")
+    check("syncReminders" in html and "requestNotificationPermission" in html and "토요일은 저녁 8시" in html,
+          "www/index.html: 리마인더 네이티브 연동·토요일 마감 안내", "www/index.html: 리마인더 연동 누락")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -141,7 +174,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.4", "package.json: version 1.0.4", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.5", "package.json: version 1.0.5", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")

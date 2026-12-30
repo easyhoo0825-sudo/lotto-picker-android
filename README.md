@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.4` (versionCode `5`) — 1.0.4에서 내 번호 저장함·저장 번호 당첨 대조·실수령액 계산기·QR 당첨 확인을 추가(1.0.3: `data.json` 자동 업데이트 + 수동 회차 추가)
+- 버전: `1.0.5` (versionCode `6`) — 1.0.5에서 홈 화면 위젯·로또 구매 리마인더 알림 추가, 온라인 자동 갱신을 `www/data.js` 로 전환(1.0.4: 내 번호 저장함·당첨 대조·실수령액 계산기·QR 당첨 확인 / 1.0.3: `data.json` 자동 업데이트 + 수동 회차 추가)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -46,7 +46,12 @@ android-lotto-app/
 ├── capacitor.config.json             # appId com.junipapa.lottopicker / appName Seven Orbit / webDir www
 ├── android/                          # `npx cap add android` 로 생성한 네이티브 프로젝트 (커밋 대상)
 │   ├── variables.gradle              # minSdk 24 / compileSdk 36 / targetSdk 36
-│   └── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.0
+│   ├── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.5
+│   └── app/src/main/java/com/junipapa/lottopicker/
+│       ├── MainActivity.java         # 플러그인 등록(registerPlugin), 인셋·뒤로가기
+│       ├── SevenOrbitNativePlugin.java   # Java 로 직접 만든 Capacitor 플러그인(위젯·리마인더 다리)
+│       ├── SevenOrbitWidgetProvider.java # 홈 화면 위젯(저장 대표 번호 표시)
+│       └── ReminderScheduler/ReminderReceiver/ReminderBootReceiver.java  # 구매 리마인더 알림
 ├── scripts/
 │   ├── update_data.py                # 공식 API → www/data.js + data.json 주간 갱신 (--fetch)
 │   ├── make_assets.py                # 아이콘·피처그래픽·히어로 배경·런처아이콘·스플래시 생성
