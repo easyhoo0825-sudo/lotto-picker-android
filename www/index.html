@@ -790,6 +790,46 @@
     color: var(--quiet);
     line-height: 1.45;
   }
+  .shop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .shop-act {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: var(--r-inner);
+    background: rgb(128 132 140 / .18);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 140ms ease-out;
+  }
+  .shop-act:active {
+    transform: scale(.97);
+    background: rgb(128 132 140 / .28);
+  }
+  .shop-act:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+  .shop-act .shop-act-num {
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .shop-hint {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
   .shop-empty {
     padding: 14px 4px;
     font-size: 13px;
@@ -2927,6 +2967,7 @@
         <button class="chip" id="shopSortName" type="button" data-shop-sort="name" aria-pressed="false">이름순</button>
         <button class="chip" id="shopOnlyWin" type="button" aria-pressed="false">1등 배출만</button>
       </div>
+      <p class="shop-hint" id="shopHint">‘지도에서 보기’를 누르면 지도 앱에서 영업시간을 확인할 수 있어요. 영업 중인지는 판매점에 따라 다를 수 있어요.</p>
       <ul class="shop-list" id="shopList"></ul>
       <p class="shop-empty" id="shopEmpty" hidden></p>
       <button class="btn soft shop-more" id="shopMoreBtn" type="button" hidden>더 보기</button>
@@ -2934,7 +2975,8 @@
     <p class="shop-note">
       <strong>1등 배출 횟수</strong>는 262회~최신 회차까지 공개된 1등 배출 판매점을 판매점별로 센 참고용 숫자예요.
       1등 배출이 많다고 당첨 확률이 높아지는 것은 아니며, 당첨을 보장하지도 않아요.
-      판매점 정보(상호·주소·좌표)는 동행복권 공개 판매점 목록을 바탕으로 하며, 폐점·이전 등으로 실제와 다를 수 있어요.
+      판매점 정보(상호·주소·좌표·전화번호)는 동행복권 공개 판매점 목록을 바탕으로 하며, 폐점·이전·전화번호 변경 등으로 실제와 다를 수 있어요.
+      ‘지도에서 보기’와 ‘전화로 확인’은 기기의 지도·전화 앱을 여는 버튼일 뿐, 앱이 영업 여부를 확인해 드리는 것은 아니에요.
       <span class="shop-source" id="shopSource"></span>
     </p>
   </section>
@@ -4881,11 +4923,13 @@
 
   /* ---------- 판매점 찾기 ----------
    * 데이터: www/shops.js (window.LOTTO_SHOPS, 앱 내장) → localStorage 캐시 → GitHub Pages 최신본.
-   *   shops 행: [판매점ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동]
+   *   shops 행: [판매점ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동, 전화번호]
+   *   (전화번호는 8번째 칸 — 없으면 빈 문자열. 7칸짜리 예전 데이터도 그대로 읽는다)
    * 위치 권한은 「내 위치로 가까운 판매점 찾기」를 눌렀을 때만 요청하고,
    * 좌표는 거리 계산에만 쓰고 저장하거나 전송하지 않는다(메모리 변수에만 둠).
    * 권한을 주지 않아도 동 이름·주소 검색으로 판매점을 찾을 수 있다. */
   var SHOPS_URL = 'https://easyhoo0825-sudo.github.io/lotto-picker-android/www/shops.js';
+  var SHOP_MAP_BASE = 'https://map.naver.com/p/search/';
   var SHOPS_CACHE_KEY = 'seven_orbit_shops_cache_v1';
   var SHOP_PAGE_SIZE = 30;
   var shopRows = [];
@@ -4911,6 +4955,17 @@
   var shopOnlyWinEl = document.getElementById('shopOnlyWin');
   var shopSourceEl = document.getElementById('shopSource');
 
+  /* 전화번호: '지역번호-국번-번호' 꼴만 쓴다. '054-000-0000' 같은 자리표시 값은 버린다. */
+  function cleanShopTel(v) {
+    if (typeof v !== 'string') return '';
+    var s = v.replace(/^\s+|\s+$/g, '');
+    var m = /^(0\d{1,2})-(\d{3,4})-(\d{4})$/.exec(s);
+    if (!m) return '';
+    var area = m[1], mid = m[2], last = m[3];
+    if (area !== '02' && !(area.length === 3 && '12345679'.indexOf(area.charAt(1)) !== -1)) return '';
+    if (/^0+$/.test(mid) || /^0+$/.test(last)) return '';
+    return s;
+  }
   function cleanShopRow(row) {
     if (!Array.isArray(row) || row.length < 6) return null;
     var id = String(row[0] == null ? '' : row[0]);
@@ -4918,11 +4973,21 @@
     var addr = typeof row[2] === 'string' ? row[2].replace(/^\s+|\s+$/g, '') : '';
     var lat = row[3], lng = row[4], wins = row[5];
     var dong = typeof row[6] === 'string' ? row[6].replace(/^\s+|\s+$/g, '') : '';
+    var tel = cleanShopTel(row[7]);
     if (!name || !addr) return null;
     if (typeof lat !== 'number' || typeof lng !== 'number' || !isFinite(lat) || !isFinite(lng)) return null;
     if (lat < 33 || lat > 39 || lng < 124 || lng > 132) return null;
     if (typeof wins !== 'number' || !isFinite(wins) || wins < 0) wins = 0;
-    return [id, name, addr, lat, lng, Math.floor(wins), dong];
+    return [id, name, addr, lat, lng, Math.floor(wins), dong, tel];
+  }
+  /* 지도에서 보기: 상호+주소를 네이버 지도 공개 검색 주소로 연다(키·비용 없음).
+   * 안드로이드 앱에서는 Capacitor 가 map.naver.com 주소를 앱 밖으로 넘겨 지도 앱/브라우저로 연다. */
+  function shopMapUrl(r) {
+    var q = (r[1] + ' ' + r[2]).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    return SHOP_MAP_BASE + encodeURIComponent(q);
+  }
+  function shopTelHref(tel) {
+    return 'tel:' + String(tel || '').replace(/[^0-9+]/g, '');
   }
   function sanitizeShops(raw) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.shops)) return null;
@@ -5152,6 +5217,22 @@
     if (x.d != null) top.appendChild(el('span', 'shop-dist', formatShopDistance(x.d)));
     li.appendChild(top);
     li.appendChild(el('p', 'shop-addr', r[2]));
+    var acts = el('div', 'shop-actions');
+    var map = el('a', 'shop-act is-map', '지도에서 보기');
+    map.href = shopMapUrl(r);
+    map.setAttribute('rel', 'noopener noreferrer');
+    map.setAttribute('aria-label', r[1] + ' 지도에서 보기');
+    acts.appendChild(map);
+    var tel = cleanShopTel(r[7]);
+    if (tel) {
+      var call = el('a', 'shop-act is-tel');
+      call.href = shopTelHref(tel);
+      call.setAttribute('aria-label', r[1] + ' 전화로 확인 ' + tel);
+      call.appendChild(el('span', null, '전화로 확인'));
+      call.appendChild(el('span', 'shop-act-num', tel));
+      acts.appendChild(call);
+    }
+    li.appendChild(acts);
     return li;
   }
   function renderShopResults() {
@@ -5286,6 +5367,17 @@
     shopMoreBtn.addEventListener('click', function () {
       shopLimit += SHOP_PAGE_SIZE;
       renderShopResults();
+    });
+    // Pickle 미리보기(웹)에서는 지도·전화 앱이 열리지 않으니 같은 화면을 벗어나지 않게 막는다.
+    shopListEl.addEventListener('click', function (e) {
+      if (!IS_PICKLE) return;
+      var t = e.target;
+      while (t && t !== shopListEl && !(t.classList && t.classList.contains('shop-act'))) t = t.parentNode;
+      if (!t || t === shopListEl) return;
+      e.preventDefault();
+      showToast(t.classList.contains('is-tel')
+        ? 'Pickle에서는 전화 앱이 열리지 않아요'
+        : 'Pickle에서는 지도 앱이 열리지 않아요');
     });
   }
 
