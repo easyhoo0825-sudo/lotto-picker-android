@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.9` (versionCode `10`) — 1.0.9에서 「알림」 탭에 **토요일 당첨 결과 알림** 추가(저장해 둔 번호·QR로 찍어 저장한 용지의 당첨 등수·당첨금·축하 문구를 토요일 밤에 알려 줌 · 2·3등 변동 당첨금과 최근 10회 평균, 금액대 랜덤 멘트) / QR 게임별 자동·반자동·수동 선택(선택 사항) / v1.0.8 입력·계산 이중 점검에서 나온 버그 수정(수동 회차 건너뛰기 방지·공식 데이터 무결성 검증 강화·필터 변경 시 직전 번호 스냅샷·저장 번호 이력 캐시 무효화·판매점 검색 정규화·초성 검색) / GPS 없는 기기도 설치되도록 위치 기능 선택 사양화 / 1.0.8: 「판매점」 탭 (내 위치 기준 거리순 · 동 이름·주소 검색 · 1등 배출 표시) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
+- 버전: `1.0.10` (versionCode `11`) — 1.0.10에서 「판매점」 카드마다 **「지도에서 보기」**(네이버 지도 공개 검색 링크) · **「전화로 확인」**(`tel:` 링크, 전화번호 있는 3,595곳만) 버튼 추가, `shops.js` 판매점 행에 전화번호(8번째 칸) 추가 / 1.0.9: 「알림」 탭에 **토요일 당첨 결과 알림** 추가(저장해 둔 번호·QR로 찍어 저장한 용지의 당첨 등수·당첨금·축하 문구를 토요일 밤에 알려 줌 · 2·3등 변동 당첨금과 최근 10회 평균, 금액대 랜덤 멘트) / QR 게임별 자동·반자동·수동 선택(선택 사항) / v1.0.8 입력·계산 이중 점검에서 나온 버그 수정(수동 회차 건너뛰기 방지·공식 데이터 무결성 검증 강화·필터 변경 시 직전 번호 스냅샷·저장 번호 이력 캐시 무효화·판매점 검색 정규화·초성 검색) / GPS 없는 기기도 설치되도록 위치 기능 선택 사양화 / 1.0.8: 「판매점」 탭 (내 위치 기준 거리순 · 동 이름·주소 검색 · 1등 배출 표시) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -40,14 +40,14 @@ android-lotto-app/
 │   ├── index.html                    # 앱 화면 (추천 조합 · 통계 · 내 번호/당첨 대조/계산기/QR, 자동 업데이트·수동 회차 포함)
 │   ├── qr-decoder.js                 # QR 디코더 — jsQR 1.4.0 벤더링(Apache-2.0, 라이선스 전문 주석 포함)
 │   ├── data.js                       # 1~1256회 기준 1~45번 통계 (오프라인 내장 데이터, 주간 자동 갱신 대상)
-│   ├── shops.js                      # 전국 복권판매점 9,008곳 + 1등 배출 횟수 (동행복권 공개 목록, scripts/update_shops.py 생성)
+│   ├── shops.js                      # 전국 복권판매점 9,008곳 + 1등 배출 횟수 + 전화번호(3,595곳) (동행복권 공개 목록, scripts/update_shops.py 생성)
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
 ├── data.json                         # GitHub Pages 루트 순수 JSON (www/data.js 와 같은 내용의 대체 데이터 — 주간 워크플로는 www/data.js 만 커밋함)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
 ├── capacitor.config.json             # appId com.junipapa.lottopicker / appName Seven Orbit / webDir www
 ├── android/                          # `npx cap add android` 로 생성한 네이티브 프로젝트 (커밋 대상)
 │   ├── variables.gradle              # minSdk 24 / compileSdk 36 / targetSdk 36
-│   ├── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.9
+│   ├── app/build.gradle              # 릴리스 서명(keystore.properties 있으면 release, 없으면 debug), versionName 1.0.10
 │   └── app/src/main/java/com/junipapa/lottopicker/
 │       ├── MainActivity.java         # 플러그인 등록(registerPlugin), 인셋·뒤로가기
 │       ├── SevenOrbitNativePlugin.java   # Java 로 직접 만든 Capacitor 플러그인(위젯·리마인더·토요일 결과 알림 다리)
@@ -200,7 +200,8 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
   과 「당첨 판매점 조회」(262회~최신 회차 1등 배출 판매점 — 판매점 ID·상호·주소·좌표). 두 목록 모두 판매점 ID(`ltShpId`)가
   같아서 이름·주소 추측 없이 정확히 매칭됩니다. 현재 판매점 목록에 없는 ID(폐점·이전)와 「인터넷 복권판매사이트」(온라인 판매,
   ID 51100000)는 집계에서 제외합니다.
-- `www/shops.js` 형식: `window.LOTTO_SHOPS = { updated, source, license, winFrom, winTo, winRounds, winRoundCounts, shops: [[ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동], ...] }`
+- `www/shops.js` 형식: `window.LOTTO_SHOPS = { updated, source, license, winFrom, winTo, winRounds, winRoundCounts, shops: [[ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동, 전화번호], ...] }`
+  (전화번호는 8번째 칸 — 동행복권 판매점 목록의 `shpTelno`, 없으면 빈 문자열. `054-000-0000` 같은 자리표시 번호는 `clean_tel` 로 버림. 7칸짜리 예전 데이터도 앱이 그대로 읽는다)
 - 갱신 명령 (모두 캐시 `.cache/lotto-shops/` 를 써서 재개 가능·멱등):
   ```bash
   # 매주 토요일 추첨 후 — 새 회차(winTo 다음 ~ data.json latestRound)만 받아 반영, 이미 반영한 회차는 자동 건너뜀
@@ -214,6 +215,8 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
   # 캐시로 www/shops.js 만 다시 만들기 / 진행 상황 보기
   python3 scripts/update_shops.py --build
   python3 scripts/update_shops.py --status
+  # 기존 www/shops.js 에 캐시된 전화번호(8번째 칸)만 채워 넣기 — 네트워크 없음, 배출 횟수·집계는 그대로
+  python3 scripts/update_shops.py --fill-phones
   ```
 - 출력: `www/shops.js` 하나만 다시 씁니다(같은 내용이면 파일이 바뀌지 않게 원자적으로 덮어씀).
 - **동행복권 요청 예절·차단 주의**: 요청은 한 번에 하나씩 `--delay`(기본 0.9초) + `--jitter`(기본 0~0.4초 무작위) 간격으로 보냅니다.
@@ -224,6 +227,10 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
   localStorage(`seven_orbit_shops_cache_v1`)에 캐시합니다.
 - 위치 권한(ACCESS_COARSE_LOCATION·ACCESS_FINE_LOCATION)은 「내 위치로 가까운 판매점 찾기」 버튼을 눌렀을 때만 요청하고,
   좌표는 메모리에서 거리 계산에만 씁니다(저장·전송 없음). 권한을 거부해도 동 이름·주소 검색으로 동일하게 찾을 수 있습니다.
+- 1.0.10: 판매점 카드마다 **「지도에서 보기」**(`https://map.naver.com/p/search/{상호+주소}`, 키·비용 없는 공개 검색 주소)와 **「전화로 확인」**(`tel:{번호}`, 번호가 있는 판매점만) 버튼을 붙였다.
+  Capacitor 의 WebView 는 앱 출처가 아닌 주소(`https://map.naver.com/...`, `tel:...`)를 WebView 안에 띄우지 않고 `Intent.ACTION_VIEW` 로 기기의 지도·전화 앱(또는 기본 브라우저)에 넘긴다(`Bridge.launchIntent`).
+  Pickle 미리보기(웹)에서는 화면을 벗어나지 않도록 클릭을 막고 안내 토스트만 띄운다.
+  영업 중/종료 표시는 무료로 안정적으로 받을 수 없어 하지 않고(지도·공개데이터에 영업시간이 거의 없음), 목록 위 안내 한 줄("지도 앱에서 영업시간을 확인할 수 있어요")과 하단의 영업 여부 미보증 문구로 대신한다.
 - 1.0.9 부터 매니페스트에 `android.hardware.location.gps`·`android.hardware.location.network`·`android.hardware.location` 을 `required="false"` 로 선언해,
   GPS 가 없는 기기·태블릿도 Play 스토어 지원 목록에서 빠지지 않습니다(위치 기능은 버튼을 눌렀을 때만 쓰고, 없으면 안내).
 

@@ -45,9 +45,10 @@ def main() -> int:
     check((ROOT / "www" / "assets" / "hero-bg.jpg").is_file(), "www/assets/hero-bg.jpg 존재", "www/assets/hero-bg.jpg 없음")
     ext_html = html.replace("http://www.w3.org", "").replace(
         "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js", "").replace(
-        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/shops.js", "")
+        "https://easyhoo0825-sudo.github.io/lotto-picker-android/www/shops.js", "").replace(
+        "https://map.naver.com/p/search/", "")
     check("http://" not in ext_html and "https://" not in ext_html,
-          "www/index.html: 외부 URL 은 허용된 Pages data.js·shops.js 둘뿐", "www/index.html: 허용 외 외부 URL 존재")
+          "www/index.html: 외부 URL 은 허용된 Pages data.js·shops.js·네이버 지도 검색 셋뿐", "www/index.html: 허용 외 외부 URL 존재")
 
     # ---- 1.0.1: 인트로 · 상단 안전영역 · 브랜드 -------------------------
     check('viewport-fit=cover' in html, "www/index.html: viewport-fit=cover", "www/index.html: viewport-fit=cover 누락")
@@ -71,8 +72,8 @@ def main() -> int:
     check(assets_html.is_file() and assets_html.read_text(encoding="utf-8") == html,
           "android assets/public/index.html 이 www/index.html 과 동일", "android assets/public/index.html 이 www/index.html 과 다름")
     gradle = (ROOT / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
-    check("versionCode 10" in gradle and 'versionName "1.0.9"' in gradle,
-          "build.gradle: versionCode 10 / versionName 1.0.9", "build.gradle: 버전 1.0.9 아님")
+    check("versionCode 11" in gradle and 'versionName "1.0.10"' in gradle,
+          "build.gradle: versionCode 11 / versionName 1.0.10", "build.gradle: 버전 1.0.10 아님")
 
     # ---- 1.0.3: 자동 업데이트 · 수동 회차 추가 -------------------------
     check("https://easyhoo0825-sudo.github.io/lotto-picker-android/www/data.js" in html
@@ -199,6 +200,10 @@ def main() -> int:
               and "selectLtWnShp.do" in usp and "selectLtShp.do" in usp,
               "update_shops.py: 증분(--fetch)·과거 수집(--backfill)·재수집(--refresh-shops)·이어받기(--chunk-limit)",
               "update_shops.py: 필수 옵션/API 누락")
+        check("shpTelno" in usp and "def clean_tel" in usp and "--fill-phones" in usp
+              and "def cmd_fill_phones" in usp,
+              "update_shops.py: 전화번호(shpTelno) 수집·검증(clean_tel)·--fill-phones 병합",
+              "update_shops.py: 전화번호 수집/병합 누락")
         try:
             compile(usp, str(update_shops_py), "exec")
             oks.append("update_shops.py: 파이썬 문법 통과")
@@ -212,15 +217,30 @@ def main() -> int:
         else:
             sd = json.loads(sm.group(1))
             sw = sd.get("shops") or []
-            ok_rows = all(isinstance(r, list) and len(r) == 7 for r in sw)
+            ok_rows = all(isinstance(r, list) and len(r) == 8 for r in sw)
             ok_coord = all(isinstance(r[3], (int, float)) and isinstance(r[4], (int, float))
                            and 33 <= r[3] <= 39 and 124 <= r[4] <= 132 for r in sw) if ok_rows and sw else False
+            tel_re = re.compile(r"^(02|0[1-9]\d)-(\d{3,4})-(\d{4})$")
+
+            def tel_ok(t):
+                if not isinstance(t, str):
+                    return False
+                if t == "":
+                    return True
+                m = tel_re.match(t)
+                return bool(m) and set(m.group(2)) != {"0"} and set(m.group(3)) != {"0"}
+
+            ok_tel = all(tel_ok(r[7]) for r in sw) if ok_rows else False
+            tel_shops = sum(1 for r in sw if ok_rows and r[7]) if ok_rows else 0
             ids = [r[0] for r in sw] if ok_rows else []
             win_shops = sum(1 for r in sw if isinstance(r[5], int) and r[5] > 0) if ok_rows else 0
             max_win = max((r[5] for r in sw), default=0) if ok_rows else 0
             check(ok_rows and ok_coord and len(sw) >= 8000 and len(set(ids)) == len(ids),
-                  f"www/shops.js: 판매점 {len(sw):,}곳 · 행 구조/좌표/ID 중복 정상",
+                  f"www/shops.js: 판매점 {len(sw):,}곳 · 행 구조(8칸)/좌표/ID 중복 정상",
                   "www/shops.js: 판매점 행 구조·좌표·ID 이상")
+            check(ok_tel and tel_shops >= 3000,
+                  f"www/shops.js: 전화번호 {tel_shops:,}곳(형식 정상)",
+                  "www/shops.js: 전화번호 형식 이상 또는 너무 적음")
             check(sd.get("winFrom") == 262 and isinstance(sd.get("winTo"), int) and sd["winTo"] >= 1256,
                   f"www/shops.js: 1등 배출 집계 {sd.get('winFrom')}~{sd.get('winTo')}회", "www/shops.js: 1등 배출 회차 범위 이상")
             wr = sd.get("winRounds") or []
@@ -369,6 +389,31 @@ def main() -> int:
     check("git add www/data.js" in upd_wf and "update_data.py --fetch" in upd_wf,
           "update-data.yml: 매주 www/data.js 갱신(결과 알림이 받는 데이터)", "update-data.yml: data.js 갱신 누락")
 
+    # ---- 1.0.10: 판매점 지도에서 보기 · 전화로 확인 버튼 ----
+    check("var SHOP_MAP_BASE = 'https://map.naver.com/p/search/'" in html
+          and "function shopMapUrl" in html and "encodeURIComponent" in html,
+          "www/index.html: 판매점 지도 링크(네이버 지도 공개 검색 URL, 키·비용 없음)",
+          "www/index.html: 판매점 지도 링크 누락/형식 다름")
+    check("function cleanShopTel" in html and "function shopTelHref" in html
+          and "return 'tel:' + String(tel || '').replace(/[^0-9+]/g, '')" in html,
+          "www/index.html: 전화번호 검증(cleanShopTel)과 tel: 링크",
+          "www/index.html: 전화번호 검증/tel 링크 누락")
+    check("'지도에서 보기'" in html and "'전화로 확인'" in html and "'shop-act is-map'" in html
+          and "'shop-act is-tel'" in html and "shop-actions" in html,
+          "www/index.html: 판매점 카드 버튼 두 개(지도에서 보기 · 전화로 확인, 번호 없으면 전화 버튼 없음)",
+          "www/index.html: 판매점 카드 지도/전화 버튼 누락")
+    check("지도 앱에서 영업시간을 확인할 수 있어요" in html
+          and "앱이 영업 여부를 확인해 드리는 것은 아니에요" in html,
+          "www/index.html: 지도 영업시간 안내 한 줄 + 영업 여부 미보증 문구",
+          "www/index.html: 영업시간 안내/미보증 문구 누락")
+    check("var tel = cleanShopTel(row[7]);" in html and "return [id, name, addr, lat, lng, Math.floor(wins), dong, tel];" in html
+          and "var tel = cleanShopTel(r[7]);" in html,
+          "www/index.html: shops 행 8번째 칸(전화번호) 읽기 — 7칸 예전 데이터도 빈 값으로 호환",
+          "www/index.html: 전화번호 필드 읽기 누락")
+    check("shopListEl.addEventListener('click'" in html and "Pickle에서는 지도 앱이 열리지 않아요" in html,
+          "www/index.html: Pickle 미리보기에서 지도·전화 링크가 화면을 벗어나지 않게 막음",
+          "www/index.html: Pickle 미리보기 링크 가드 누락")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -393,7 +438,7 @@ def main() -> int:
     check(cap.get("webDir") == "www", "capacitor.config.json: webDir", "capacitor.config.json: webDir 불일치")
 
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    check(pkg.get("version") == "1.0.9", "package.json: version 1.0.9", "package.json: version 불일치")
+    check(pkg.get("version") == "1.0.10", "package.json: version 1.0.10", "package.json: version 불일치")
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("@capacitor/core", "@capacitor/cli", "@capacitor/android"):
         check(name in deps, f"package.json: {name} 포함", f"package.json: {name} 누락")
@@ -452,6 +497,8 @@ def main() -> int:
     for needle in ("토요일 당첨 결과 알림", "lotto_result_alert", "seven_orbit_result_alert", "data.json",
                    "기기 안에서만", "기기에서도 앱을 설치할 수 있습니다"):
         check(needle in policy, f"privacy-policy.html(1.0.9): '{needle}' 포함", f"privacy-policy.html(1.0.9): '{needle}' 누락")
+    for needle in ("버전: 1.4", "지도에서 보기", "전화로 확인", "네이버 지도", "전화 앱"):
+        check(needle in policy, f"privacy-policy.html(1.0.10): '{needle}' 포함", f"privacy-policy.html(1.0.10): '{needle}' 누락")
 
     # ---- store_listing.md ------------------------------------------------
     listing = (ROOT / "store" / "store_listing.md").read_text(encoding="utf-8")
@@ -476,6 +523,9 @@ def main() -> int:
     check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
     check("1.0.9" in listing, "store_listing.md: 버전 1.0.9 표기", "store_listing.md: 버전 1.0.9 표기 누락")
+    check("1.0.10" in listing and "지도에서 보기" in listing and "전화로 확인" in listing,
+          "store_listing.md: 버전 1.0.10 표기 + 판매점 지도·전화 버튼 홍보 문구",
+          "store_listing.md: 1.0.10 표기 또는 지도/전화 문구 누락")
     check("토요일 당첨 결과 알림" in listing and "최근 10회 평균" in listing,
           "store_listing.md: 토요일 당첨 결과 알림 홍보 문구", "store_listing.md: 1.0.9 알림 홍보 문구 누락")
     check("판매점" in listing and "1등 배출" in listing and "내 위치로 가까운 판매점 찾기" in listing
