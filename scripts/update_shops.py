@@ -6,7 +6,8 @@
 
   1) 판매점 기본 목록 (전국 온라인복권(로또6/45) 판매점 약 9,000곳)
      - 주소: /prchsplcsrch/selectLtShp.do
-     - 상호·도로명주소·위도/경도·판매점 ID(ltShpId)를 10건씩 페이지로 준다.
+     - 상호·전화번호(shpTelno)·도로명주소·위도/경도·판매점 ID(ltShpId)를 10건씩 페이지로 준다.
+     - 전화번호는 일부 판매점(약 40%)만 값이 있고, '000-000-0000' 처럼 자리표시 번호는 버린다.
   2) 회차별 1등 배출 판매점 (262회 ~ 최신 회차)
      - 주소: /wnprchsplcsrch/selectLtWnShp.do?srchWnShpRnk=1&srchLtEpsd={회차}
      - 262회부터 공개되며, 각 항목에 판매점 ID(ltShpId)·좌표·주소가 함께 온다.
@@ -22,8 +23,9 @@
       "winFrom": 262, "winTo": 1256,   // 1등 배출을 집계한 회차 범위(양 끝 포함)
       "winRounds": [262, ...],          // 집계한 회차 목록(오름차순)
       "winRoundCounts": [2, ...],       // 회차별 1등 배출 판매점 수(집계·검증용)
-      "shops": [[ltShpId, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동], ...]
+      "shops": [[ltShpId, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동, 전화번호], ...]
     }
+    전화번호는 8번째 칸(없으면 빈 문자열). 기존 7칸 형식도 앱이 그대로 읽는다.
 
 사용법
     # 매주 토요일 추첨 후: 새 회차의 1등 배출 판매점만 받아 반영 (이미 반영한 회차는 자동 건너뜀)
@@ -39,6 +41,9 @@
 
     # 캐시만으로 www/shops.js 다시 만들기(네트워크 없음)
     python3 scripts/update_shops.py --build
+
+    # 기존 www/shops.js 의 판매점 행 끝에 캐시된 전화번호(8번째 칸)만 채워 넣기(네트워크 없음)
+    python3 scripts/update_shops.py --fill-phones
 
     # 진행 상황 보기
     python3 scripts/update_shops.py --status
@@ -97,9 +102,29 @@ KST = timezone(timedelta(hours=9))
 
 SOURCE_TEXT = "동행복권 공식 홈페이지 복권 판매점 찾기·당첨 판매점 조회(공개 화면)"
 LICENSE_TEXT = (
-    "동행복권 공개 화면에서 수집한 참고용 자료. 상호·주소·좌표·1등 배출 이력은 "
+    "동행복권 공개 화면에서 수집한 참고용 자료. 상호·주소·좌표·전화번호·1등 배출 이력은 "
     "동행복권 공식 안내와 다를 수 있으며, 당첨 확률과는 관계가 없습니다."
 )
+
+# 전화번호: '지역번호-국번-번호' 꼴만 쓴다. '054-000-0000', '05-400-0000' 같은 자리표시 값은 버린다.
+TEL_RE = re.compile(r"^(0\d{1,2})-(\d{3,4})-(\d{4})$")
+
+
+def clean_tel(value) -> str:
+    if value is None:
+        return ""
+    v = str(value).strip()
+    if not v:
+        return ""
+    m = TEL_RE.match(v)
+    if not m:
+        return ""
+    area, mid, last = m.groups()
+    if area != "02" and not (len(area) == 3 and area[1] in "12345679"):
+        return ""
+    if set(mid) == {"0"} or set(last) == {"0"}:
+        return ""
+    return v
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +295,7 @@ def load_cached_shops(cache: Path) -> tuple[list[dict], int, int]:
                 name = (row.get("conmNm") or "").strip()
                 addr = (row.get("bplcRdnmDaddr") or "").strip()
                 dong = (row.get("tm3BplcLctnAddr") or "").strip()
+                tel = clean_tel(row.get("shpTelno"))
                 lat = row.get("shpLat")
                 lng = row.get("shpLot")
                 if not name or not addr:
@@ -282,7 +308,7 @@ def load_cached_shops(cache: Path) -> tuple[list[dict], int, int]:
                 if not (33.0 <= lat <= 39.0 and 124.0 <= lng <= 132.0):
                     continue
                 if sid not in shops:
-                    shops[sid] = {"id": sid, "name": name, "addr": addr, "lat": lat, "lng": lng, "dong": dong}
+                    shops[sid] = {"id": sid, "name": name, "addr": addr, "lat": lat, "lng": lng, "dong": dong, "tel": tel}
     return list(shops.values()), have_pages, need_pages
 
 
@@ -361,6 +387,7 @@ def build_shops_payload(shops: list[dict], win_rounds: dict[int, list[dict]], wi
         shops_out.append([
             s["id"], s["name"], s["addr"],
             round(s["lat"], 5), round(s["lng"], 5), wins.get(s["id"], 0), s.get("dong", ""),
+            s.get("tel", ""),
         ])
     payload = {
         "updated": datetime.now(KST).strftime("%Y-%m-%d"),
@@ -380,7 +407,7 @@ def write_shops_js(payload: dict, path: Path) -> None:
     js = (
         "// 자동 생성 파일: android-lotto-app/scripts/update_shops.py\n"
         "// 판매점 목록: 동행복권 공식 '복권 판매점 찾기'(공개 JSON) / 1등 배출: '당첨 판매점 조회' 262회~\n"
-        "// shops 항목: [판매점ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수] — 참고용, 당첨 확률과 무관\n"
+        "// shops 항목: [판매점ID, 상호, 도로명주소, 위도, 경도, 1등배출횟수, 동, 전화번호] — 참고용, 당첨 확률과 무관\n"
         "// 매주 새 회차가 나오면 python3 scripts/update_shops.py --fetch 로 갱신하세요.\n"
         f"window.LOTTO_SHOPS = {body};\n"
     )
@@ -531,7 +558,7 @@ def cmd_fetch(cache: Path, fetcher: Fetcher, out: Path, round_arg: int | None) -
     shops = []
     for row in current.get("shops") or []:
         shops.append({"id": row[0], "name": row[1], "addr": row[2], "lat": row[3], "lng": row[4],
-                      "dong": row[6] if len(row) > 6 else ""})
+                      "dong": row[6] if len(row) > 6 else "", "tel": clean_tel(row[7]) if len(row) > 7 else ""})
     # 현재 shops.js 에 없지만 예전 집계에 있던(폐점 등) 매칭은 다시 계산할 수 없으므로 경고만 남긴다.
     old_counts = {row[0]: int(row[5] or 0) for row in current.get("shops") or []}
     old_rounds = list(current.get("winRounds") or [])
@@ -564,7 +591,8 @@ def cmd_fetch(cache: Path, fetcher: Fetcher, out: Path, round_arg: int | None) -
 
     shops_out = []
     for s in sorted(shops, key=lambda x: x["id"]):
-        shops_out.append([s["id"], s["name"], s["addr"], s["lat"], s["lng"], old_counts.get(s["id"], 0), s.get("dong", "")])
+        shops_out.append([s["id"], s["name"], s["addr"], s["lat"], s["lng"], old_counts.get(s["id"], 0), s.get("dong", ""),
+                          s.get("tel", "")])
     payload = dict(current)
     payload["updated"] = datetime.now(KST).strftime("%Y-%m-%d")
     payload["winFrom"] = prev_from
@@ -601,6 +629,49 @@ def cmd_build(cache: Path, out: Path, start: int | None, end: int | None) -> int
     return 0
 
 
+def cmd_fill_phones(cache: Path, out: Path) -> int:
+    """기존 www/shops.js 의 판매점 행 끝에 캐시된 전화번호(8번째 칸)만 채워 넣는다.
+
+    회차별 1등 배출 캐시가 없어도 쓸 수 있고, 기존의 1등 배출 횟수·집계·출처·이용 조건은
+    그대로 둔다. 판매점 목록 캐시(.cache/lotto-shops/shops)만 읽으므로 네트워크를 쓰지 않는다.
+    """
+    shops, have_pages, need_pages = load_cached_shops(cache)
+    if not shops:
+        print("[오류] 판매점 목록 캐시가 없습니다. --refresh-shops 를 먼저 실행하세요.", file=sys.stderr)
+        return 2
+    current = read_current_shops(out)
+    if not current or not isinstance(current.get("shops"), list):
+        print(f"[오류] {out} 를 읽지 못했습니다.", file=sys.stderr)
+        return 2
+    tel_by_id = {s["id"]: s.get("tel", "") for s in shops}
+    rows_out = []
+    newly = kept_old = unchanged = 0
+    for row in current["shops"]:
+        base = list(row[:7])
+        while len(base) < 7:
+            base.append("")
+        old_tel = clean_tel(row[7]) if len(row) > 7 else ""
+        tel = tel_by_id.get(str(row[0]), "") or old_tel
+        if tel and not old_tel:
+            newly += 1
+        elif tel and tel == old_tel:
+            unchanged += 1
+        elif tel:
+            kept_old += 1
+        rows_out.append(base + [tel])
+    payload = dict(current)
+    payload["updated"] = datetime.now(KST).strftime("%Y-%m-%d")
+    payload["shops"] = rows_out
+    write_shops_js(payload, out)
+    with_tel = sum(1 for r in rows_out if r[7])
+    print(f"[전화번호] 판매점 {len(rows_out)}곳 중 {with_tel}곳에 전화번호 채움 "
+          f"(새로 {newly} · 그대로 {unchanged} · 기존값 유지 {kept_old}) · 캐시 {have_pages}/{need_pages}쪽")
+    if have_pages < need_pages:
+        print(f"[경고] 판매점 캐시가 덜 받아졌습니다({have_pages}/{need_pages}쪽). 나머지는 다음 갱신 때 채워집니다.")
+    print(f"[완료] 생성: {out} ({out.stat().st_size:,} bytes)")
+    return 0
+
+
 def cmd_status(cache: Path, out: Path) -> int:
     shops, have_pages, need_pages = load_cached_shops(cache)
     cached_rounds = sorted(int(p.stem) for p in (cache / "wins").glob("*.json") if p.stem.isdigit())
@@ -625,6 +696,7 @@ def main() -> int:
     parser.add_argument("--refresh-shops", action="store_true", help="판매점 기본 목록 재수집")
     parser.add_argument("--backfill", action="store_true", help="1등 배출 과거 회차 수집")
     parser.add_argument("--build", action="store_true", help="캐시만으로 www/shops.js 다시 생성")
+    parser.add_argument("--fill-phones", action="store_true", help="기존 shops.js 에 캐시된 전화번호(8번째 칸)만 채워 넣기(네트워크 없음)")
     parser.add_argument("--status", action="store_true", help="진행 상황 출력")
     parser.add_argument("--from", dest="start", type=int, default=WIN_FIRST_ROUND, help="--backfill 시작 회차 (기본 262)")
     parser.add_argument("--to", dest="end", type=int, default=None, help="--backfill/--fetch 대상 끝 회차")
@@ -646,6 +718,9 @@ def main() -> int:
     if args.build:
         return cmd_build(cache, out, args.start if args.start != WIN_FIRST_ROUND else None, args.end)
 
+    if args.fill_phones:
+        return cmd_fill_phones(cache, out)
+
     fetcher = Fetcher(delay=args.delay, chunk_limit=args.chunk_limit, jitter=args.jitter)
     try:
         if args.refresh_shops:
@@ -664,7 +739,7 @@ def main() -> int:
             return cmd_backfill(cache, fetcher, args.start, end, out)
         if args.fetch:
             return cmd_fetch(cache, fetcher, out, args.round)
-        parser.error("--fetch / --refresh-shops / --backfill / --build / --status 중 하나를 지정하세요.")
+        parser.error("--fetch / --refresh-shops / --backfill / --build / --fill-phones / --status 중 하나를 지정하세요.")
     except Blocked as exc:
         print(f"[차단] {exc}", file=sys.stderr)
         return 3
