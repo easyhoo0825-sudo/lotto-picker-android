@@ -858,6 +858,12 @@
     line-height: 1.55;
     text-wrap: balance;
   }
+  .app-version {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
 
   /* 하단: 홈 화면에 추가 + 메뉴 */
   .home-add {
@@ -894,7 +900,7 @@
   }
   .foot-menu {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
   .foot-link {
@@ -902,10 +908,13 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 4px 3px;
     border-radius: var(--r-inner);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
     color: var(--quiet);
     transition: transform 120ms ease-out, color 140ms ease-out;
   }
@@ -1064,6 +1073,85 @@
     color: var(--text);
   }
   .m-ok { width: 100%; }
+
+  /* 업데이트 내역 (버전별 릴리스 노트) */
+  .rel-now {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 12px 14px;
+    border-radius: var(--r-inner);
+    background: var(--fill);
+  }
+  .rel-now-k {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .rel-now-v {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .rel-now-date {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .rel-item {
+    padding-top: 14px;
+    border-top: 1px solid rgb(128 132 140 / .18);
+  }
+  .rel-head {
+    gap: 6px 8px;
+  }
+  .rel-ver {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .rel-date {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .rel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .rel-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rel-list li {
+    position: relative;
+    padding-left: 13px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .rel-list li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: .62em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--faint);
+  }
 
   /* 역대 당첨자 */
   .win-summary {
@@ -2603,6 +2691,11 @@
 </style>
 </head>
 <body>
+<svg class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="glyph-repeat" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
 <div class="status-backdrop" aria-hidden="true"></div>
 <div class="intro" id="intro" aria-hidden="true">
   <div class="intro-stage">
@@ -3004,6 +3097,7 @@
     <button class="foot-link" id="menuGuide" type="button" aria-haspopup="dialog">생성 기준</button>
     <button class="foot-link" id="menuWinners" type="button" aria-haspopup="dialog">역대 당첨자</button>
     <button class="foot-link" id="menuAbout" type="button" aria-haspopup="dialog">개발 의도</button>
+    <button class="foot-link" id="menuUpdates" type="button" aria-haspopup="dialog">업데이트 내역</button>
   </nav>
   <section class="card feedback" aria-labelledby="feedbackTitle">
     <div class="feedback-copy">
@@ -3018,6 +3112,7 @@
   </section>
   <footer class="disclaimer" aria-label="앱 안내">
     <p>본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.</p>
+    <p class="app-version" id="appVersionLine">Seven Orbit v1.0.10</p>
   </footer>
 </main>
 <div class="modal-layer" id="modalLayer" hidden>
@@ -3036,6 +3131,7 @@
 
 <script src="data.js"></script>
 <script src="shops.js"></script>
+<script src="release-notes.js"></script>
 <script src="qr-decoder.js"></script>
 <script>
 (function () {
@@ -5399,6 +5495,7 @@
       panel.hidden = !active;
     });
     if (name === 'shop') onShopTabOpen();
+    if (name === 'alert') renderResultAlertUI();   /* 저장함·QR 저장이 바뀐 뒤 알림 대상 요약이 옛 내용으로 남지 않게 */
   }
 
   /* ---------- 역대 당첨자 데이터 ---------- */
@@ -7552,6 +7649,7 @@
     guide: { title: '생성 기준', build: buildGuideModal },
     winners: { title: '역대 당첨자', build: buildWinnersModal },
     about: { title: '개발 의도', build: buildAboutModal },
+    updates: { title: '업데이트 내역', build: buildUpdatesModal },
     homeadd: { title: '홈 화면에 추가', build: buildHomeAddModal },
     savenum: { title: '번호 저장', build: buildSaveModal }
   };
@@ -8114,6 +8212,65 @@
     renderList(true);
   }
 
+  /* ---------- 업데이트 내역 (버전별 릴리스 노트) ----------
+     데이터: www/release-notes.js (window.LOTTO_RELEASES, 앱 내장 — 오프라인).
+     최신 버전이 맨 위, 날짜는 각 버전을 커밋한 날짜(git 커밋 날짜, 한국 시간)만 보여 준다. */
+  function formatReleaseDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? m[1] + '.' + m[2] + '.' + m[3] : '';
+  }
+  function releaseVerParts(v) {
+    return String(v || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function compareReleaseDesc(a, b) {
+    var av = releaseVerParts(a && a.version);
+    var bv = releaseVerParts(b && b.version);
+    var len = Math.max(av.length, bv.length);
+    for (var i = 0; i < len; i++) {
+      var d = (bv[i] || 0) - (av[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function buildUpdatesModal(body) {
+    var src = window.LOTTO_RELEASES || {};
+    var versions = Array.isArray(src.versions) ? src.versions.slice().sort(compareReleaseDesc) : [];
+    var current = src.current ? String(src.current) : '';
+    if (!versions.length) {
+      body.appendChild(el('p', 'm-intro', '업데이트 내역을 불러오지 못했어요.'));
+      return;
+    }
+    body.appendChild(el('p', 'm-intro', '버전별로 바뀐 점과 날짜예요. 최신 버전이 맨 위에 있어요.'));
+    var now = null;
+    for (var i = 0; i < versions.length; i++) {
+      if (versions[i].version === current) { now = versions[i]; break; }
+    }
+    var nowBox = el('div', 'rel-now');
+    nowBox.appendChild(el('span', 'rel-now-k', '지금 버전'));
+    nowBox.appendChild(el('strong', 'rel-now-v', 'v' + (current || versions[0].version)));
+    var nowDate = now ? formatReleaseDate(now.date) : '';
+    if (nowDate) nowBox.appendChild(el('span', 'rel-now-date', nowDate));
+    body.appendChild(nowBox);
+    versions.forEach(function (v) {
+      var sec = el('section', 'm-sec rel-item');
+      var h3 = el('h3', 'rel-head');
+      h3.appendChild(el('span', 'rel-ver', 'v' + v.version));
+      if (v.version === current) h3.appendChild(el('span', 'm-tag', '지금 버전'));
+      var dateText = formatReleaseDate(v.date);
+      if (dateText) h3.appendChild(el('span', 'rel-date', dateText));
+      sec.appendChild(h3);
+      if (v.title) sec.appendChild(el('p', 'rel-title', v.title));
+      var items = Array.isArray(v.items) ? v.items : [];
+      if (items.length) {
+        var ul = el('ul', 'rel-list');
+        items.forEach(function (t) { ul.appendChild(el('li', null, t)); });
+        sec.appendChild(ul);
+      }
+      body.appendChild(sec);
+    });
+    body.appendChild(el('p', 'm-foot', '날짜는 각 버전을 커밋한 날짜(한국 시간) 기준이에요.'));
+  }
+
   function buildAboutModal(body) {
     body.appendChild(el('blockquote', 'm-quote',
       '매주 로또 번호를 고르는 귀찮음과 막막함을 직접 겪으면서, 과거에 로또 번호와 통계를 공부하고 계산해 보던 경험을 바탕으로 누구나 편하게 나만의 기준을 적용해 참고할 수 있도록 만든 앱입니다.'));
@@ -8231,10 +8388,16 @@
   var menuGuideEl = document.getElementById('menuGuide');
   var menuWinnersEl = document.getElementById('menuWinners');
   var menuAboutEl = document.getElementById('menuAbout');
+  var menuUpdatesEl = document.getElementById('menuUpdates');
   homeAddBtnEl.addEventListener('click', function () { openModal('homeadd', homeAddBtnEl); });
   menuGuideEl.addEventListener('click', function () { openModal('guide', menuGuideEl); });
   menuWinnersEl.addEventListener('click', function () { openModal('winners', menuWinnersEl); });
   menuAboutEl.addEventListener('click', function () { openModal('about', menuAboutEl); });
+  if (menuUpdatesEl) menuUpdatesEl.addEventListener('click', function () { openModal('updates', menuUpdatesEl); });
+  var appVersionLineEl = document.getElementById('appVersionLine');
+  if (appVersionLineEl && window.LOTTO_RELEASES && window.LOTTO_RELEASES.current) {
+    appVersionLineEl.textContent = 'Seven Orbit v' + window.LOTTO_RELEASES.current;
+  }
   var feedbackCopyEl = document.getElementById('feedbackCopy');
   if (feedbackCopyEl) feedbackCopyEl.addEventListener('click', copyFeedbackEmail);
   var feedbackMailEl = document.getElementById('feedbackMail');

@@ -6,7 +6,7 @@ GitHub Actions 에서 서명된 `.aab`(Google Play 업로드용)와 `.apk`(테�
 
 - 패키지명: `com.junipapa.lottopicker`
 - 앱 이름: `Seven Orbit` (스토어 등록명 `Seven Orbit - 로또 번호`)
-- 버전: `1.0.10` (versionCode `11`) — 1.0.10에서 「판매점」 카드마다 **「지도에서 보기」**(네이버 지도 공개 검색 링크) · **「전화로 확인」**(`tel:` 링크, 전화번호 있는 3,595곳만) 버튼 추가, `shops.js` 판매점 행에 전화번호(8번째 칸) 추가 / 1.0.9: 「알림」 탭에 **토요일 당첨 결과 알림** 추가(저장해 둔 번호·QR로 찍어 저장한 용지의 당첨 등수·당첨금·축하 문구를 토요일 밤에 알려 줌 · 2·3등 변동 당첨금과 최근 10회 평균, 금액대 랜덤 멘트) / QR 게임별 자동·반자동·수동 선택(선택 사항) / v1.0.8 입력·계산 이중 점검에서 나온 버그 수정(수동 회차 건너뛰기 방지·공식 데이터 무결성 검증 강화·필터 변경 시 직전 번호 스냅샷·저장 번호 이력 캐시 무효화·판매점 검색 정규화·초성 검색) / GPS 없는 기기도 설치되도록 위치 기능 선택 사양화 / 1.0.8: 「판매점」 탭 (내 위치 기준 거리순 · 동 이름·주소 검색 · 1등 배출 표시) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
+- 버전: `1.0.10` (versionCode `11`) — 1.0.10에서 하단 「업데이트 내역」 화면(버전별 날짜·바뀐 점, 현재 버전 표시 · `www/release-notes.js`)과 Play Console 용 버전별 릴리스 노트(`store/release-notes/`)를 추가하고, 「판매점」 카드마다 **「지도에서 보기」**(네이버 지도 공개 검색 링크) · **「전화로 확인」**(`tel:` 링크, 전화번호 있는 3,595곳만) 버튼 추가, `shops.js` 판매점 행에 전화번호(8번째 칸) 추가 / 1.0.9: 「알림」 탭에 **토요일 당첨 결과 알림** 추가(저장해 둔 번호·QR로 찍어 저장한 용지의 당첨 등수·당첨금·축하 문구를 토요일 밤에 알려 줌 · 2·3등 변동 당첨금과 최근 10회 평균, 금액대 랜덤 멘트) / QR 게임별 자동·반자동·수동 선택(선택 사항) / v1.0.8 입력·계산 이중 점검에서 나온 버그 수정(수동 회차 건너뛰기 방지·공식 데이터 무결성 검증 강화·필터 변경 시 직전 번호 스냅샷·저장 번호 이력 캐시 무효화·판매점 검색 정규화·초성 검색) / GPS 없는 기기도 설치되도록 위치 기능 선택 사양화 / 1.0.8: 「판매점」 탭 (내 위치 기준 거리순 · 동 이름·주소 검색 · 1등 배출 표시) / 1.0.7: 직전 번호 다시 보기 / 1.0.6: 제외수·과거 회차 이력/미수령 당첨금·당첨 기록장·번호 공유·아몰랑 랜덤 버튼·리마인더 “샀어요” 체크 (1.0.5: 홈 화면 위젯·구매 리마인더·온라인 갱신 www/data.js 전환 / 1.0.4: 저장함·당첨 대조·실수령액 계산기·QR / 1.0.3: 자동 업데이트 + 수동 회차)
 - 앱 아이콘/스플래시/히어로 배경: `scripts/make_assets.py` 로 재생성 가능
 
 > 본 앱은 동행복권 공식 앱이 아니며, 공개된 당첨 통계를 바탕으로 번호를 생성하는 참고용 도구입니다. 당첨을 보장하지 않습니다.
@@ -41,6 +41,7 @@ android-lotto-app/
 │   ├── qr-decoder.js                 # QR 디코더 — jsQR 1.4.0 벤더링(Apache-2.0, 라이선스 전문 주석 포함)
 │   ├── data.js                       # 1~1256회 기준 1~45번 통계 (오프라인 내장 데이터, 주간 자동 갱신 대상)
 │   ├── shops.js                      # 전국 복권판매점 9,008곳 + 1등 배출 횟수 + 전화번호(3,595곳) (동행복권 공개 목록, scripts/update_shops.py 생성)
+│   ├── release-notes.js              # 버전별 업데이트 내역(최신순 · 날짜는 git 커밋 날짜) — 앱 「업데이트 내역」 화면용
 │   └── assets/hero-bg.jpg            # 상단 히어로 배경 (기존 _platform 이미지 대체)
 ├── data.json                         # GitHub Pages 루트 순수 JSON (www/data.js 와 같은 내용의 대체 데이터 — 주간 워크플로는 www/data.js 만 커밋함)
 ├── package.json / package-lock.json  # @capacitor/{core,cli,android} 8.7.1
@@ -67,6 +68,7 @@ android-lotto-app/
 │   ├── icon_512.png                  # 512×512 앱 아이콘
 │   ├── feature_graphic_1024x500.png  # 1024×500 피처 그래픽
 │   ├── icon_1024_master.png          # 1024×1024 원본
+│   ├── release-notes/                # Play Console 「새로운 기능」 버전별 릴리스 노트(v1.0.3~v1.0.10, 각 500자 이하) + 작성 규칙 README
 │   └── store_listing.md              # 앱 이름·설명·카테고리·등급/데이터 보안 답변 가이드
 └── docs/ADMOB.md                     # 나중에 AdMob 붙일 때 따라 할 가이드 (현재는 미연동)
 ```
@@ -188,6 +190,16 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
 - 설정: 「알림」 탭 `토요일 당첨 결과 알림` 스위치(기본 켜짐, `lotto_result_alert`). 알림 권한이 없으면 권한 안내를 보여 준다.
 - 개인정보: 번호·결과 계산은 기기 안에서만 하고, 네트워크로는 공개 당첨번호 데이터만 받는다. 이 알림만 인터넷 연결이 필요하며, 오프라인이면 다음에 앱을 열 때 알려 준다.
 
+### 5-2-1. 업데이트 내역 화면 · 버전별 릴리스 노트 (v1.0.10)
+
+- 앱 하단 메뉴(`foot-menu`)의 **「업데이트 내역」** 버튼 → 모달(`buildUpdatesModal`). 현재 버전(`지금 버전 v1.0.10 · 2026.12.31`)과 버전별 날짜·바뀐 점을 **최신 버전이 맨 위**로 보여 준다. 하단 면책 문구 아래 `Seven Orbit v1.0.10` 도 표시한다.
+- 데이터: `www/release-notes.js` (`window.LOTTO_RELEASES = { current, currentCode, versions: [...] }`, 오프라인 내장). 각 버전 `version`·`code`·`date`(git 커밋 날짜, KST)·`title`·`items`.
+  - 날짜는 git 커밋에서 확인되는 것만 적는다(v1.0.3 6134f6e ~ v1.0.10 2026-12-31). 날짜를 확인하지 못한 버전은 `date` 를 비운다.
+  - `items` 는 사용자에게 보이는 짧은 문장. 사용자 제보로 고친 항목은 `제보해 주신 ○○ 오류 수정` 형식(v1.0.3: 1256회 미반영 오류).
+- Play Console 「새로운 기능」 입력란에 붙여넣을 버전별 문구: `store/release-notes/v1.0.3.md` ~ `v1.0.10.md` (각 500자 이하, 첫 줄 `Seven Orbit - 로또 번호 vX.Y.Z (YYYY.MM.DD) 업데이트`). 작성 규칙·상태 표는 `store/release-notes/README.md`.
+  - 2026-12-31 15:48 기준 Play Alpha 라이브는 **v1.0.8(versionCode 9)**, v1.0.9는 건너뜀, **v1.0.10은 업로드 대기**. v1.0.4~v1.0.7은 업로드 기록을 확인하지 못해 `⚠️` 로 표시.
+- 새 버전을 낼 때: `www/release-notes.js` 맨 위에 새 버전 추가(`current`·`currentCode` 갱신) → `store/release-notes/vX.Y.Z.md` 추가 → `store/store_listing.md` 해당 버전 섹션 갱신 → `python3 scripts/verify_project.py`.
+
 ### 5-2. 판매점 목록 · 1등 배출 횟수 갱신 (`scripts/update_shops.py`)
 
 앱의 「판매점」 탭이 쓰는 `www/shops.js` 를 만드는 스크립트입니다. `update-data.yml` 처럼 워크플로에
@@ -247,7 +259,7 @@ base64 -w0 upload-keystore.jks > keystore.b64      # macOS: base64 -i upload-key
 
 - 개인정보처리방침 URL 예시: `https://<github-id>.github.io/<repo>/store/privacy-policy.html`
   (저장소 Settings → Pages → Branch `main` / `/ (root)` 지정 후 위 주소를 Play Console 에 입력)
-- 아직 없는 필수 에셋: **휴대전화 스크린샷 2장 이상** — 에뮬레이터/실기기에서 앱 실행 후 캡처해 Play Console 에 직접 업로드.
+- 휴대전화 스크린샷 후보(v1.0.10, 6장 · 1080×1920 · 차별점 순): `store/screenshots/01_qr_check.png` → `06_updates.png` — 실제 `www/index.html` 을 헤드리스 Chromium(Playwright, 432×720 CSS @2.5배)으로 렌더링해 캡처하고 위쪽 120px 에 한 줄 캡션만 합성했다. 이전 v1.0.6 스크린샷 8장은 `store/screenshots/archive-v1.0.6/` 에 보존.
 - 이미지 재생성: `python3 scripts/make_assets.py` (Pillow + numpy, 한글 폰트 경로는 스크립트 상단 `FONT_CANDIDATES`).
 
 ---
@@ -278,5 +290,5 @@ npx cap sync android                    # www → android 복사
 3. [ ] Actions 에서 **Build Android AAB / APK** 실행 → `lotto-picker-signed.aab` 다운로드 확인
 4. [ ] GitHub Pages 활성화 → 개인정보처리방침 URL 확인
 5. [ ] Play Console 개발자 계정(등록비 $25, 1회) → 앱 만들기 → 스토어 등록정보/등급/데이터 보안 입력 (`store/store_listing.md`)
-6. [ ] 스크린샷 2장 이상 캡처 → 내부 테스트(Internal testing) 트랙에 `.aab` 업로드 → 테스터 초대
+6. [x] 휴대전화 스크린샷 후보 6장(`store/screenshots/01_qr_check.png` → `06_updates.png`, 1080×1920) → Play Console 휴대전화 스크린샷에 01 → 06 순서로 업로드
 7. [ ] 비공개 테스트 요건 충족 후 프로덕션 출시 신청 (광고 미포함 버전)

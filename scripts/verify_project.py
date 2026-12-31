@@ -414,6 +414,77 @@ def main() -> int:
           "www/index.html: Pickle 미리보기에서 지도·전화 링크가 화면을 벗어나지 않게 막음",
           "www/index.html: Pickle 미리보기 링크 가드 누락")
 
+    # ---- 1.0.10: 업데이트 내역 화면 · 버전별 릴리스 노트 ----
+    check('src="release-notes.js"' in html and (ROOT / "www" / "release-notes.js").is_file(),
+          "www/index.html: release-notes.js 로드 + 파일 존재", "www/index.html: release-notes.js 로드/파일 누락")
+    rn_path = ROOT / "www" / "release-notes.js"
+    assets_rn = assets_html.parent / "release-notes.js"
+    check(assets_rn.is_file() and rn_path.is_file() and assets_rn.read_bytes() == rn_path.read_bytes(),
+          "android assets/public/release-notes.js 가 www/release-notes.js 와 동일",
+          "android assets/public/release-notes.js 가 www/release-notes.js 와 다름")
+    check('id="menuUpdates"' in html and "업데이트 내역" in html
+          and "updates: { title: '업데이트 내역', build: buildUpdatesModal }" in html
+          and "function buildUpdatesModal" in html and 'id="appVersionLine"' in html,
+          "www/index.html: 하단 「업데이트 내역」 버튼·모달(buildUpdatesModal)·현재 버전 표시",
+          "www/index.html: 업데이트 내역 버튼/모달/버전 표시 누락")
+    rn_versions: list[str] = []
+    if rn_path.is_file():
+        rn_js = rn_path.read_text(encoding="utf-8")
+        rm = re.search(r"window\.LOTTO_RELEASES\s*=\s*(\{.*\})\s*;", rn_js, re.S)
+        if not rm:
+            errors.append("www/release-notes.js: window.LOTTO_RELEASES 객체를 찾지 못함")
+        else:
+            rd = json.loads(rm.group(1))
+            rvs = rd.get("versions") or []
+            rn_versions = [str(x.get("version")) for x in rvs]
+
+            def _vk(v: str) -> tuple[int, ...]:
+                return tuple(int(p) for p in str(v).split("."))
+
+            desc_ok = all(_vk(rn_versions[i]) > _vk(rn_versions[i + 1]) for i in range(len(rn_versions) - 1))
+            need_release = ["1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10"]
+            date_re = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+            ok_items = all(
+                isinstance(x.get("items"), list) and len(x["items"]) > 0
+                and all(isinstance(t, str) and t.strip() for t in x["items"])
+                and isinstance(x.get("title"), str) and x["title"].strip()
+                and (x.get("date") is None or date_re.match(str(x.get("date"))))
+                for x in rvs)
+            check(desc_ok and all(v in rn_versions for v in need_release) and ok_items
+                  and rd.get("current") == "1.0.10" and rd.get("currentCode") == 11,
+                  f"www/release-notes.js: 최신순 {len(rvs)}개 버전({rn_versions[0] if rn_versions else '-'} → {rn_versions[-1] if rn_versions else '-'}) · 날짜·항목·정상 · current 1.0.10",
+                  "www/release-notes.js: 버전 순서/항목/날짜/current 이상")
+            for x in rvs:
+                if x.get("version") == "1.0.10":
+                    check(any("업데이트 내역" in t for t in x.get("items", [])),
+                          "www/release-notes.js: v1.0.10 항목에 「업데이트 내역」 화면 포함",
+                          "www/release-notes.js: v1.0.10 업데이트 내역 항목 누락")
+    rn_dir = ROOT / "store" / "release-notes"
+    rn_readme = rn_dir / "README.md"
+    check(rn_readme.is_file(), "store/release-notes/README.md 존재", "store/release-notes/README.md 누락")
+    rn_rules = rn_readme.read_text(encoding="utf-8") if rn_readme.is_file() else ""
+    check("제보해 주신" in rn_rules and "500자" in rn_rules and "git 커밋" in rn_rules,
+          "store/release-notes/README.md: 작성 규칙(날짜·500자·제보 오류 표기)",
+          "store/release-notes/README.md: 작성 규칙 누락")
+    for rv in ["1.0.3", "1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10"]:
+        rp = rn_dir / f"v{rv}.md"
+        if not rp.is_file():
+            errors.append(f"store/release-notes/v{rv}.md 없음")
+            continue
+        rtext = rp.read_text(encoding="utf-8")
+        blocks = re.findall(r"```\n(.*?)\n```", rtext, re.S)
+        body = max(blocks, key=len).strip() if blocks else ""
+        ok_body = bool(body) and len(body) <= 500 and f"v{rv}" in body
+        check(ok_body and "<!-- 상태:" in rtext,
+              f"store/release-notes/v{rv}.md: Play 릴리스 노트 {len(body)}자(≤500) · 상태 주석 포함",
+              f"store/release-notes/v{rv}.md: 500자 초과 또는 버전/상태 주석 누락")
+    if rn_versions:
+        # 앱 화면 버전 목록과 store/release-notes/ 파일이 같은 버전·개수를 가리킨다
+        rn_files = sorted(p.stem[1:] for p in rn_dir.glob("v*.md"))
+        check(sorted(rn_versions) == sorted(rn_files),
+              f"업데이트 내역 버전 일치: 앱 {len(rn_versions)}개 ↔ store/release-notes/ {len(rn_files)}개",
+              f"업데이트 내역 버전 불일치: 앱 {sorted(rn_versions)} ↔ store {sorted(rn_files)}")
+
     # ---- www/data.js ----------------------------------------------------
     data_js = (ROOT / "www" / "data.js").read_text(encoding="utf-8")
     m = re.search(r"window\.LOTTO_DATA\s*=\s*(\{.*\})\s*;", data_js, re.S)
@@ -520,12 +591,18 @@ def main() -> int:
     else:
         errors.append("store_listing.md: 앱 이름을 찾지 못함")
 
-    check("1212회" in listing and "미수령" in listing and "샀어요" in listing and "리마인더" in listing,
+    check("미수령" in listing and "지급기한" in listing and "샀어요" in listing and "리마인더" in listing,
           "store_listing.md: 미수령 당첨금·기록장·리마인더·샀어요 홍보 문구", "store_listing.md: 1.0.6 홍보 문구 누락")
+    check("다른 로또 앱과 다른 점" in listing and "로또 용지 QR" in listing and "실수령액" in listing,
+          "store_listing.md: 차별점(용지 QR·실수령액·판매점 지도/전화)을 소개 앞쪽에 배치",
+          "store_listing.md: 차별점 섹션/QR 문구 누락")
     check("1.0.9" in listing, "store_listing.md: 버전 1.0.9 표기", "store_listing.md: 버전 1.0.9 표기 누락")
     check("1.0.10" in listing and "지도에서 보기" in listing and "전화로 확인" in listing,
           "store_listing.md: 버전 1.0.10 표기 + 판매점 지도·전화 버튼 홍보 문구",
           "store_listing.md: 1.0.10 표기 또는 지도/전화 문구 누락")
+    check("업데이트 내역" in listing,
+          "store_listing.md: 1.0.10 업데이트 내역 화면 소개",
+          "store_listing.md: 업데이트 내역 화면 소개 누락")
     check("토요일 당첨 결과 알림" in listing and "최근 10회 평균" in listing,
           "store_listing.md: 토요일 당첨 결과 알림 홍보 문구", "store_listing.md: 1.0.9 알림 홍보 문구 누락")
     check("판매점" in listing and "1등 배출" in listing and "내 위치로 가까운 판매점 찾기" in listing
@@ -533,10 +610,22 @@ def main() -> int:
           "store_listing.md: 판매점 찾기·거리순·1등 배출 홍보 문구", "store_listing.md: 1.0.8 판매점 홍보 문구 누락")
     check("인앱 결제 없음" in listing, "store_listing.md: '무료 · 인앱 결제 없음' 표기", "store_listing.md: 무료 표기 누락")
     shots_dir = ROOT / "store" / "screenshots"
-    shot_names = ["01_random.png", "02_saved.png", "03_history.png", "04_winbook.png",
-                  "05_qr.png", "06_calc.png", "07_remind.png", "08_bought.png"]
-    check(all((shots_dir / n).exists() for n in shot_names),
-          "store/screenshots: 스토어 스크린샷 8장", "store/screenshots: 스크린샷 파일 누락")
+    shot_names = ["01_qr_check.png", "02_net_prize.png", "03_shops.png", "04_result_alert.png",
+                  "05_saved_check.png", "06_updates.png"]
+    ok_shots = all((shots_dir / n).exists() for n in shot_names)
+    check(ok_shots, "store/screenshots: v1.0.10 스토어 스크린샷 6장(차별점 순 — QR·실수령액·판매점·알림·자동 대조·업데이트 내역)",
+          "store/screenshots: v1.0.10 스토어 스크린샷 파일 누락")
+    if ok_shots:
+        shot_sizes = [Image.open(shots_dir / n).size for n in shot_names]
+        check(all(sz == (1080, 1920) for sz in shot_sizes),
+              "store/screenshots: 6장 모두 1080×1920(9:16) 규격",
+              f"store/screenshots: 1080×1920 아님 — {shot_sizes}")
+    archive_dir = shots_dir / "archive-v1.0.6"
+    old_names = ["01_random.png", "02_saved.png", "03_history.png", "04_winbook.png",
+                 "05_qr.png", "06_calc.png", "07_remind.png", "08_bought.png"]
+    check(all((archive_dir / n).exists() for n in old_names),
+          "store/screenshots/archive-v1.0.6: 이전 v1.0.6 스크린샷 8장 보존",
+          "store/screenshots/archive-v1.0.6: 이전 스크린샷 누락")
     check((ROOT / "store" / "feature_graphic_1024x500_v1_0_6.png").exists(),
           "store: 피처 그래픽 v1.0.6 (1024x500)", "store: 피처 그래픽 v1.0.6 누락")
     check(not (ROOT / "store" / "shots-harness").exists() and not (ROOT / "store" / "_shots").exists(),
